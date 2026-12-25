@@ -351,7 +351,9 @@ function preview(link){
   zoom.hidden=!paper;$('.display-switch',viewer).hidden=paper;
   $(pocket.matches?'.phone-view':'.wide-view',viewer).click();
   links.replaceChildren();pages=[];
-  const live=kind==='website' && new URL(link.href).origin!==location.origin;
+  // On GitHub Pages, the restaurant and the portfolio share a host.
+  // Only relative links point to bundled previews.
+  const live=kind==='website' && link.matches('a[href^="https://"]');
   restartProject.hidden=!live;
   delete viewer.dataset.live;
   liveTarget=null;
@@ -397,7 +399,7 @@ all('[data-preview]').forEach(a=>a.onclick=e=>{
   if(!viewer.showModal || e.metaKey || e.ctrlKey || e.shiftKey)return;
   e.preventDefault();preview(a);
 });
-// Serené disallows embedding. Always open its actual URL as a top-level
+// Serené and Grand Tours disallow embedding. Always open its actual URL as a top-level
 // document. Leave the native link alone on phones and for modified clicks.
 all('[data-window="popup"]').forEach(link=>link.onclick=e=>{
   if(pocket.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;

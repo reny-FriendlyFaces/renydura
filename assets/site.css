@@ -273,6 +273,8 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
 .media img{height:auto;width:100%;transition:filter .35s}
 .media:hover img{filter:brightness(1.12)}
 .browser-bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#dae5e1;font-size:.88rem;padding:0 18px;border-bottom:var(--rule);background:#112928}
+.sites .browser-bar>span{min-width:0;margin:0 10px 0 34px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sites .browser-bar>i,.sites .browser-bar>.icon{flex:none}
 .browser-bar i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:12px 0 #d9c19899,24px 0 #d9c19860}
 .info h2,.service-copy h3,.chapters>article>h2{font-size:clamp(2.2rem,3.5vw,4.6rem);letter-spacing:-.045em;line-height:1.13;text-wrap:balance}
 .info p,.service-copy p,.chapters p{margin:18px 0 24px;font-size:clamp(1.04rem,1.3vw,1.25rem)}
