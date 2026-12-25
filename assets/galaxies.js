@@ -328,7 +328,7 @@ const wide=[
  [.105,.777,.86,.38,.51],[.412,.802,1.01,-.23,.41],[.724,.813,.86,-.51,.67]
 ];
 const phone=[[.18,.109],[.507,.069],[.832,.128],[.32,.34],[.693,.358],[.155,.591],[.493,.566],[.824,.612],[.324,.839],[.696,.837]];
-const seeds=Array.from({length:129},(_,id)=>({
+const seeds=Array.from({length:entries.length+99},(_,id)=>({
  id,depth:random(),x:random(),y:random(),speed:(.072+random()*.088)*(id%4===2?-1:1),color:colors[(id*7+Math.floor(id/10))%10],angle:random()*3.1
 }));
 let active=false,cluster=0,selected=-1,target=-1,zoom=0,transition=null;
@@ -402,7 +402,7 @@ function draw(now){
  const objects=[];
  // Galaxies further down the light cone. Camera translation separates
  // the very distant systems from those about to pass outside the frame.
- for(let i=30;i<seeds.length;i++){
+ for(let i=entries.length;i<seeds.length;i++){
   const u=seeds[i],mag=.37+u.depth;
   const depth=1+zoom*.72*mag;
   const x=pivot[0]+(u.x*w-pivot[0])*depth+mag*(eye[0]*21-pan*w*.57);
@@ -503,11 +503,11 @@ function show(part){
  // cluster containing the most recently visited tool.
  if(was>=0&&id<0&&!cold)history.replaceState({wormhole:true,cluster:Math.floor(was/10)},'','#galaxies');
  const chosen=id<0?Number(history.state?.cluster)||0:Math.floor(id/10);
- cluster=Math.max(0,Math.min(2,chosen));selected=id;
+ cluster=Math.max(0,Math.min(tabs.length-1,chosen));selected=id;
  if(cold)measure();
  if(was>=0&&id>=0&&was!==id&&!cold){
    const oldCluster=Math.floor(was/10);
-   const direction=(id-was+30)%30===1?1:-1;
+   const direction=(id-was+entries.length)%entries.length===1?1:-1;
    cluster=oldCluster;target=was;zoom=1;
    entries[was].hidden=true;
    start('cross',1070,{direction,swap(){
@@ -552,7 +552,7 @@ function moveGroup(i,direction){
  }});
 }
 function shift(n){
- if(selected<0)moveGroup(((history.state?.cluster??cluster)+n+3)%3,n);
+ if(selected<0)moveGroup(((history.state?.cluster??cluster)+n+tabs.length)%tabs.length,n);
  else go((selected+n+entries.length)%entries.length);
 }
 tabs.forEach((b,i)=>b.onclick=()=>moveGroup(i,i>cluster?1:-1));

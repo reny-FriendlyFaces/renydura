@@ -1,98 +1,39 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Serené Wellness — Intro and Homepage Design Preview</title>
-  <style>
-    :root{font-family:Arial,Helvetica,sans-serif;color:#fff4e5;background:#241a12}
-    *{box-sizing:border-box}html,body{margin:0;min-height:100%;height:100%}button,a{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #fff5c5;outline-offset:4px}
-    .page{position:relative;min-height:100vh;isolation:isolate;overflow:hidden;background:#2f2318}
-    .page::before{content:"";position:absolute;z-index:-3;inset:-5%;background:linear-gradient(100deg,#221409be,#27170962),url('serene-reception.webp') center/cover no-repeat;animation:camera 19s ease-out both}
-    .page::after{content:"";pointer-events:none;position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at center,transparent 22%,#190d0775 100%)}
-    .topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px clamp(18px,4vw,55px);border-bottom:1px solid #f5e5ca56;background:#2e1d17a6;backdrop-filter:blur(12px)}
-    .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand img{width:37px;height:37px;object-fit:cover;border-radius:50%;border:1px solid #e9c88b}.brand strong{display:block;letter-spacing:.13em;font:500 21px Georgia,serif}.brand small{display:block;font-size:8px;letter-spacing:.13em;color:#e9d8ba}.nav-links{display:flex;align-items:center;gap:clamp(10px,2vw,24px)}.nav-links span{font-size:10px;white-space:nowrap;color:#f0dcbc}.original{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:10px 14px;border:1px solid #f3d4a1;background:#e5c99d;color:#392716;text-decoration:none;font-size:10px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
-    .hero{min-height:calc(100vh - 68px);display:flex;align-items:center;padding:45px clamp(26px,7vw,98px);background:linear-gradient(90deg,#2a180cc2,transparent 80%)}
-    .hero-inner{max-width:620px}.eyebrow{text-transform:uppercase;color:#ead2a9;font-size:10px;font-weight:800;letter-spacing:.28em}.hero h1{font:400 clamp(50px,10vw,116px)/.88 Georgia,serif;letter-spacing:-.055em;margin:24px 0}.hero h1 em{color:#edc790;font-style:italic}.hero p{max-width:410px;font-size:clamp(12px,1.5vw,16px);line-height:1.75;color:#fff1db}.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:13px;margin-top:24px}.replay{border:1px solid #efd3a5;background:#3520109c;color:#fff5dc;padding:10px 13px;font-size:11px}.caption{position:absolute;right:17px;bottom:14px;font-size:9px;letter-spacing:.08em;color:#e9d3b8a9;text-align:right}
-    .opening{position:fixed;z-index:10;inset:0;display:grid;place-items:center;background:#2c1e15;transition:opacity 1.05s ease,visibility 1.05s;isolation:isolate;overflow:hidden}
-    .opening::before{content:"";position:absolute;inset:-4%;z-index:-2;background:linear-gradient(100deg,#1b1009a6,#21130795),url('serene-reception.webp') center/cover no-repeat;animation:camera 17s ease-out both}
-    .opening::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,transparent 10%,#160b096e 88%)}
-    .opening.is-closing{opacity:0;visibility:hidden;pointer-events:none}.opening[hidden]{display:none}
-    .opening-content{display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 22px;max-width:550px;animation:floatIn 1.1s .08s both}
-    .opening .eyebrow{color:#fff2d4;font-size:10px;letter-spacing:.4em;margin-bottom:16px}
-    .logo-frame{width:clamp(148px,32vmin,280px);aspect-ratio:1;border-radius:50%;padding:7px;border:1px solid #f4d59fa8;box-shadow:0 0 0 9px #fff5d70b,0 27px 92px #120906ac;position:relative;overflow:hidden;background:#3323187d}
-    .logo-frame::after{content:"";position:absolute;inset:-110%;background:linear-gradient(95deg,transparent 47%,#fff2c55c 50%,transparent 54%);animation:glint 5.4s ease-in-out 1s infinite;pointer-events:none}
-    .logo-frame img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-    .opening h2{font:italic clamp(17px,3.8vmin,29px)/1.25 Georgia,serif;font-weight:400;letter-spacing:-.02em;margin:24px 0 17px;color:#fff2d9}
-    .opening-button{border:1px solid #f8e3be;background:linear-gradient(110deg,#e9c993,#b17b3d);color:#2b1c13;padding:13px 18px;font-size:11px;font-weight:800;letter-spacing:.08em;box-shadow:0 9px 30px #100b0870}
-    .opening-note{font-size:9px;line-height:1.5;letter-spacing:.05em;margin-top:15px;color:#fff4dda9}
-    .opening-progress{position:absolute;left:0;bottom:0;height:3px;width:100%;transform:scaleX(0);transform-origin:left;background:#e9c78a;animation:progress 8s linear both}
-    @keyframes camera{from{transform:scale(1.16)}to{transform:scale(1)}}@keyframes floatIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}@keyframes glint{0%,15%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}@keyframes progress{to{transform:scaleX(1)}}
-    @media(max-width:650px){.topbar{padding:9px 12px}.brand img{width:28px;height:28px}.brand strong{font-size:14px}.brand small{font-size:6px}.nav-links span{display:none}.original{padding:8px;font-size:8px}.hero{min-height:calc(100vh - 47px);padding:24px}.hero h1{font-size:clamp(42px,12vw,72px)}.caption{position:static;display:block;margin-top:20px}.logo-frame{width:min(42vmin,185px)}.opening .eyebrow{margin-bottom:9px}.opening h2{margin:12px 0}.opening-button{padding:10px 13px}.opening-note{margin-top:8px}}
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-    .hero{background:linear-gradient(90deg,#231608d9,#23160866 75%)}
-    .hero p{font-size:clamp(15px,1.5vw,17px)}
-    .original,.opening-button,.replay{font-size:12px;line-height:1.3}
-    .opening-button{background:linear-gradient(110deg,#e9c993,#daab70)}
-    .opening{overflow:auto;justify-items:center;align-items:safe center;background:#27160e}
-    .opening::before{background-image:linear-gradient(100deg,#1b1009bf,#211307ac),url('serene-reception.webp')}
-    .opening-note,.caption{font-size:12px;color:#fff4dd}
-    .caption{display:block;position:static;text-align:left;margin-top:22px;line-height:1.5}
-    .opening.is-closing{transition-duration:.55s}
-    .brand small{font-size:9px}
-    @media(max-width:760px){
-      .nav-links span{display:none}
-      .original{white-space:normal}
-      .topbar .original{font-size:11px;text-align:center}
-    }
-    @media(max-width:350px){
-      .brand{gap:6px}
-      .brand small{display:none}
-      .hero{padding:18px}
-    }
-    @media(prefers-reduced-motion:reduce){.replay{display:none}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serené Wellness in Catarman | Website preview</title>
+<style>
+@font-face{font-family:Hanken;src:url('../fonts/hanken.woff2') format('woff2');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#261910;color:#fff4e5;font:500 1rem/1.4 Hanken,sans-serif}
+main{min-height:100svh;display:grid;grid-template-rows:auto 1fr}
+nav{position:sticky;top:0;z-index:1;display:flex;align-items:center;padding:5px 3vw;gap:clamp(12px,2vw,36px);border-bottom:1px solid #ead2ab52;background:#261910}
+a,label{color:#eed5ae;display:inline-flex;min-height:44px;align-items:center;cursor:pointer}
+nav a{margin-left:auto;text-underline-offset:4px}
+input{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+#home:focus-visible~nav label[for=home],#treatments:focus-visible~nav label[for=treatments],a:focus-visible{outline:2px solid #f7debb;outline-offset:2px}
+#home:checked~nav label[for=home],#treatments:checked~nav label[for=treatments]{color:white;box-shadow:inset 0 -2px #efd097}
+#treatments:checked~.cover,#home:checked~.collection{display:none}
+picture{display:grid;place-items:center}
+img{display:block;width:100%;height:auto}
+#treatments:checked~.collection{background:#f8f4ed}
+@media(max-width:500px){nav{font-size:.88rem;gap:13px}picture{align-items:start}}
+@media(prefers-reduced-motion:no-preference){picture{animation:appear .4s ease-out both}@keyframes appear{from{opacity:0}}}
+</style>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar"><div class="brand"><img src="serene-logo.webp" alt="Original Serené gold crescent botanical logo"><div><strong>SERENÉ</strong><small>WELLNESS &amp; AESTHETIC CLINIC</small></div></div><div class="nav-links"><span>OUR SPACE</span><span>SERVICES</span><span>GALLERY</span><a class="original" href="https://serenewellnessandaesthetics.netlify.app/" target="_blank" rel="noopener noreferrer">OPEN ORIGINAL</a></div></header>
-    <main class="hero"><div class="hero-inner"><span class="eyebrow">SERENÉ WELLNESS &amp; AESTHETIC</span><h1>Your beauty.<br><em>Your moment.</em></h1><p>A considered space for beauty, wellness and personal care. Discover the treatments, explore the details, and request the time that feels right for you.</p><div class="hero-actions"><a class="original" href="https://serenewellnessandaesthetics.netlify.app/" target="_blank" rel="noopener noreferrer">EXPLORE LIVE WEBSITE</a><button class="replay" id="replay" hidden type="button">Replay intro</button></div><small class="caption">Local visual recreation · Original site's photo and logo</small></div></main>
-  </div>
-  <div class="opening" id="opening" hidden role="region" aria-label="Serené website intro preview"><div class="opening-content"><span class="eyebrow">A MOMENT TO RENEW</span><div class="logo-frame"><img src="serene-logo.webp" alt="Serené gold crescent and botanical logo"></div><h2>Your sanctuary for beauty and well-being.</h2><button class="opening-button" id="enter" type="button">ENTER SERENÉ PREVIEW</button><div class="opening-note">Recreated opening for the portfolio</div></div><div class="opening-progress" aria-hidden="true"></div></div>
-  <script>
-    (() => {
-      const intro = document.getElementById('opening');
-      const preview = document.querySelector('.page');
-      const replay = document.getElementById('replay');
-      const button = document.getElementById('enter');
-      const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      let timer;
-      function enter() {
-        clearTimeout(timer);
-        intro.classList.add('is-closing');
-        intro.inert = true;
-        preview.inert = false;
-        if (document.hasFocus()) preview.querySelector('a').focus({preventScroll:true});
-        timer = setTimeout(() => { intro.hidden = true; }, motion.matches ? 0 : 580);
-      }
-      function restart() {
-        if (motion.matches) return;
-        clearTimeout(timer);
-        preview.inert = true;
-        intro.hidden = false;
-        intro.inert = false;
-        intro.classList.remove('is-closing');
-        if (document.hasFocus()) button.focus({preventScroll:true});
-        timer = setTimeout(enter, 8000);
-      }
-      motion.addEventListener('change', () => { if (motion.matches && !intro.hidden) enter(); });
-      replay.hidden = false;
-      replay.addEventListener('click', restart);
-      button.addEventListener('click', enter);
-      restart();
-    })();
-  </script>
+<main aria-label="Serené website screenshots">
+ <input type="radio" id="home" name="scene" checked>
+ <input type="radio" id="treatments" name="scene">
+ <nav aria-label="Preview screens">
+   <label for="home">Home</label>
+   <label for="treatments">Treatments</label>
+   <a href="https://serene-wellness-catarman.pages.dev/" rel="noopener noreferrer" target="_blank">Visit Serené</a>
+ </nav>
+ <picture class="cover"><source media="(max-width:550px)" srcset="serene-home-phone.webp"><img src="../exhibits/serene.webp" alt="Serené’s homepage in Catarman, featuring the gold crescent logo and a choice to plan a visit or browse treatments."></picture>
+ <picture class="collection"><source media="(max-width:550px)" srcset="serene-treatments-phone.webp"><img src="serene-treatments.webp" alt="Treatment finder with a search field, category filters and illustrated treatment choices."></picture>
+</main>
 </body>
 </html>

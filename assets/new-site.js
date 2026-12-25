@@ -440,6 +440,7 @@ form.onsubmit=e=>{
   const name=$('#visitor').value.trim(), need=$('#need').value.trim(), timeline=$('#timeline').value.trim();
   const subject=topic+' — '+name;
   const lead={
+    app:'I’d like to discuss a web app or AI feature for my team.',
     va:'I’m looking for a virtual assistant.',
     ads:'I’d like to discuss my Google or Amazon Ads campaigns.',
     web:'I’m interested in a website project.',

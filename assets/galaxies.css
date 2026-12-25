@@ -158,3 +158,14 @@
 @media(min-width:801px){
  .encounter[data-code=highlevel] h2{font-size:clamp(2.22rem,4.48vw,5.6rem)}
 }
+
+@media(min-width:801px){
+ .encounter[data-cluster="0"] h2{font-size:clamp(2rem,4.08vw,5.6rem)}
+}
+@media(max-width:640px){
+ .js #galaxies:not([data-inside]) .atlas-bottom{gap:4px;padding:4px 6px 10px}
+ .cluster-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;flex:1;max-width:400px;border:none}
+ .cluster-switch button{justify-content:center;max-width:none;min-height:44px;padding:0 1px;font-size:clamp(.8rem,3.6vw,.95rem);border-bottom:var(--rule)}
+ .cluster-switch button:after{bottom:-1px;height:2px}
+ .js #galaxies:not([data-inside]) .travel-step{width:42px;justify-content:center}
+}
