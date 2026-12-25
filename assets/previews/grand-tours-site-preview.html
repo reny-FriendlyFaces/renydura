@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VS Grand Tours — Independent prototype preview</title>
+  <style>
+    @font-face{font-family:Outfit;src:url("outfit.woff2") format("woff2");font-weight:100 900;font-display:swap}
+    :root{font:400 15px/1.55 Outfit,Arial,sans-serif;color:#17222c;--red:#c31c28;--line:1px solid #dce3e9;background:#f3f6f8;scroll-padding-top:18px}
+    [hidden]{display:none!important}
+    *{box-sizing:border-box}
+    body,h1,h2,h3,p,fieldset{margin:0}
+    a{color:inherit;text-decoration:none}
+    button,select{color:inherit;font:inherit;cursor:pointer}
+    a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #cb202c;outline-offset:4px}
+    a:hover{text-decoration:underline;text-underline-offset:4px}
+    svg{display:block;flex:none}
+    .shell{width:min(1280px,100% - 80px);margin-inline:auto}
+    header{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:20px;display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(1320px,100% - 48px);border-radius:18px;min-height:78px;padding:12px 25px;background:#fffffff5;backdrop-filter:blur(14px);box-shadow:0 7px 40px #10253614}
+    .brand img{width:238px;display:block}
+    nav,.external,.actions,.actions a,.heading,.notice,.demo,.seats,.selection{display:flex;align-items:center}
+    nav{gap:26px;font-size:14px;font-weight:500}
+    .external{gap:8px;border-left:var(--line);padding:10px 0 10px 23px;font-weight:550;font-size:14px;color:#901620}
+    .hero{position:relative;isolation:isolate;min-height:635px;background:#1b3a54;color:white}
+    .hero:before,.hero img{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:70% 65%}
+    .hero:before{content:'';z-index:-1;background:linear-gradient(90deg,#0d243be8,#142e48bb 30%,#163b5022 58%,transparent)}
+    .hero .shell{padding:185px 0 106px}
+    .region{font-weight:500;font-size:11px;letter-spacing:.18em;margin-bottom:20px}
+    h1{font-size:clamp(54px,4.65vw,76px);line-height:1.03;font-weight:550;letter-spacing:-.052em;text-shadow:0 2px 20px #0003}
+    .copy{font-size:16px;line-height:1.65;margin-top:21px;max-width:380px;color:#fcfeff}
+    .actions{gap:28px;margin-top:27px;flex-wrap:wrap}
+    .actions a{gap:10px;min-height:46px}
+    .actions a:focus-visible{outline-color:white}
+    .actions .book{padding:13px 18px;gap:48px;font-weight:550;background:#cf202c;border-radius:10px;border:1px solid #ea6a71;box-shadow:0 5px 25px #70101a38}
+    .actions .book:hover{background:#a61c24;text-decoration:none}
+    .actions .explore{font-size:14px;border-bottom:1px solid #ffffffad;text-decoration:none}
+    .explore:hover{border-color:white}
+    #booking{position:relative;margin:-48px auto 46px;border-radius:26px;background:#fffffff5;backdrop-filter:blur(20px);box-shadow:0 15px 60px #1e3d5910;border:1px solid white}
+    .heading{justify-content:space-between;padding:30px 36px 24px;gap:20px}
+    h2{font-size:29px;line-height:1.12;letter-spacing:-.035em;font-weight:600}
+    .heading p{font-size:11px;color:var(--red);letter-spacing:.15em;font-weight:600;margin-bottom:8px}
+    .heading a{color:var(--red);font-weight:550;display:inline-flex;align-items:center;gap:7px;min-height:42px}
+    .notice{padding:12px 36px;gap:10px;background:#fff4e5;color:#70562e;border-block:1px solid #eedfc6;font-size:14px}
+    .demo{align-items:stretch}
+    .fields,.seat-panel{padding:30px 36px;min-width:0}
+    .fields{flex:1.55}
+    .selector{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:end}
+    label{font-weight:500;font-size:14px;color:#394856}
+    select{display:block;height:48px;border:1px solid #8598a8;border-radius:11px;background:white;width:100%;padding:10px 13px;margin-top:7px}
+    #swap{background:none;border:none;color:var(--red);height:48px;display:grid;place-items:center}
+    .seat-panel{background:#f4f8fb;flex:1;border-left:var(--line);border-bottom-right-radius:26px}
+    .selection{justify-content:space-between;gap:18px;margin-bottom:14px}
+    h3{font-size:22px;font-weight:600;letter-spacing:-.03em}
+    .seats{flex-wrap:wrap;gap:8px}
+    .seats button{padding:5px;background:white;flex:1 0 15%;min-height:42px;border:1px solid #8496a6;border-radius:9px}
+    .seats button:hover{border-color:var(--red)}
+    .seats button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
+    #summary{margin-top:25px;color:#374856;overflow-wrap:anywhere}
+    @media(min-width:1600px){.hero{min-height:700px}.hero .shell{padding-top:210px}}
+    @media(max-width:1200px){.shell{width:calc(100% - 56px)}.brand img{width:200px}nav{gap:16px;font-size:13px}}
+    @media(max-width:1000px){nav a:nth-child(n+3){display:none}.demo{display:block}.seat-panel{border-left:0;border-top:var(--line);border-radius:0 0 26px 26px}}
+    @media(max-width:760px){
+      .shell{width:calc(100% - 32px)}
+      header{top:12px;width:calc(100% - 24px);padding:10px 15px;gap:8px;border-radius:14px;min-height:66px}
+      .brand img{width:min(43vw,184px)}
+      nav{display:none}
+      .external{padding:9px 0 9px 10px;font-size:13px;gap:4px}
+      .hero{min-height:655px}
+      .hero img{object-position:65% center}
+      .hero:before{background:linear-gradient(#173247a6,#112b45dc 22%,#102d47b8 57%,#0b1a2f26 82%)}
+      .hero .shell{padding:132px 0 140px}
+      .region{font-size:10px;line-height:1.45;letter-spacing:.11em;margin-bottom:18px}
+      h1{font-size:clamp(33px,10.7vw,48px);line-height:1.07}
+      .copy{max-width:320px;font-size:15px;margin-top:17px}
+      .actions{margin-top:23px;gap:14px}
+      .actions .book{font-size:14px;gap:13px;padding:12px}
+      .actions .explore{font-size:13px;gap:4px}
+      .heading{display:block;padding:22px 19px 12px}
+      .heading p{font-size:10px}
+      .heading a{font-size:14px;margin-top:4px}
+      h2{font-size:25px}
+      .notice{padding:12px 18px;align-items:flex-start;font-size:13px}
+      .fields,.seat-panel{padding:20px 18px}
+      .selector{grid-template-columns:1fr}
+      #swap{height:36px;justify-self:end;transform:rotate(90deg)}
+      select{font-size:16px}
+      .selection{gap:5px}
+      .selection span{font-size:13px}
+      .seats button{flex:1 0 19%}
+    }
+    @media(max-width:350px){
+      .external{font-size:12px;padding-left:6px}
+      .external svg{display:none}
+      .actions{gap:10px}
+      .actions .book{font-size:13px;gap:6px;padding:10px}
+      .actions .explore{font-size:12px}
+      .hero:before{background:linear-gradient(#173247cd,#112b45de 56%,#1531486b)}
+    }
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://grandtours2026.netlify.app/" target="_blank" rel="noopener noreferrer"><img src="tours-logo.svg" width="238" alt="VS Grand Tours"></a>
+    <nav aria-label="VS Grand Tours">
+      <a href="#booking">Book a seat</a>
+      <a href="https://grandtours2026.netlify.app/#destinations" target="_blank" rel="noopener noreferrer">Destinations</a>
+      <a href="https://grandtours2026.netlify.app/#terminals" target="_blank" rel="noopener noreferrer">Terminals</a>
+      <a href="https://grandtours2026.netlify.app/#contact" target="_blank" rel="noopener noreferrer">Contact us</a>
+    </nav>
+    <a class="external" href="https://grandtours2026.netlify.app/" target="_blank" rel="noopener noreferrer">Open original
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg>
+    </a>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <img src="tours-journey.webp" width="1774" height="887" alt="White VS Grand Tours van beside San Juanico Bridge">
+      <div class="shell">
+        <p class="region">YOUR CONNECTION ACROSS EASTERN VISAYAS</p>
+        <h1 id="title">Your next journey.<br>A grand start.</h1>
+        <p class="copy">From everyday commutes to homecoming trips, travel Region 8 with a ride you can count on.</p>
+        <div class="actions">
+          <a class="book" href="#booking">Book a seat
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M6 5h13v13"/></svg>
+          </a>
+          <a class="explore" href="https://grandtours2026.netlify.app/#destinations" target="_blank" rel="noopener noreferrer">Explore destinations
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section class="shell" id="booking" aria-labelledby="book-title" tabindex="-1">
+      <div class="heading">
+        <div><p>MAKE YOUR NEXT MOVE</p><h2 id="book-title">Where are we taking you?</h2></div>
+        <a href="https://grandtours2026.netlify.app/" target="_blank" rel="noopener noreferrer">Explore the full site
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </div>
+      <p class="notice">
+        <svg aria-hidden="true" width="18" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h16v7q0 6-8 10-8-4-8-10zM6 10l3 3 5-6"/></svg>
+        <span><strong>Independent prototype.</strong> Choose a sample route and seat. This preview cannot reserve a trip or process a payment.</span>
+      </p>
+      <div class="demo" hidden>
+        <div class="fields">
+          <div class="selector">
+            <label>From<select id="origin"></select></label>
+            <button id="swap" type="button" aria-label="Swap route">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h18l-4-4m4 14H3l4 4"/></svg>
+            </button>
+            <label>To<select id="destination"></select></label>
+          </div>
+          <p id="summary" role="status"></p>
+        </div>
+        <div class="seat-panel">
+          <div class="selection"><h3 id="vehicle">Hiace Van</h3><span>Sample seats</span></div>
+          <div class="seats" role="group" aria-labelledby="vehicle"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const cities=['Tacloban City','Catarman','Allen','Rawis','Catbalogan City','Borongan City','Oras','Taft','Ormoc City','Baybay City','Maasin City','Hinunangan','San Juan'];
+    const from=document.querySelector('#origin'),to=document.querySelector('#destination');
+    const seats=document.querySelector('.seats'), summary=document.querySelector('#summary');
+    const apply=()=>{
+      const chosen=seats.querySelector('[aria-pressed=true]');
+      summary.textContent=from.value+' to '+to.value+' · '+(chosen?'Seat '+chosen.textContent+' selected for preview.':'Select a seat to try the layout.');
+    };
+    const reset=()=>{
+      for(const seat of seats.children)seat.setAttribute('aria-pressed','false');
+      for(const opt of to.options)opt.disabled=opt.value===from.value;
+      if(to.value===from.value)to.value=cities.find(city=>city!==from.value);
+      apply();
+    };
+    for(const city of cities){from.add(new Option(city,city));to.add(new Option(city,city))}
+    to.value='Catarman';
+    for(let i=1;i<=12;i++){
+      const seat=document.createElement('button');
+      seat.type='button';
+      seat.textContent=String(i).padStart(2,'0');
+      seat.setAttribute('aria-label','Seat '+seat.textContent);
+      seat.onclick=()=>{
+        for(const button of seats.children)button.setAttribute('aria-pressed',String(button===seat));
+        apply();
+      };
+      seats.append(seat);
+    }
+    from.onchange=to.onchange=reset;
+    document.querySelector('#swap').onclick=()=>{
+      [from.value,to.value]=[to.value,from.value];
+      reset();
+    };
+    reset();
+    document.querySelector('.demo').hidden=false;
+  </script>
+</body>
+</html>

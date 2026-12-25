@@ -1,0 +1,160 @@
+/* The private entrance lives in the Home scene, outside both menus. */
+[data-page=galaxies] .cosmos{display:none}
+[data-page=galaxies] .mast{background:linear-gradient(#020d0e,#041718)}
+#galaxies{--haze:#a1e8df;--warm:#f3d7ad;--gap:clamp(18px,3.8vw,70px);--space:#031112}
+#galaxies.page{position:relative;isolation:isolate;padding:0;overflow:clip;background:#031112}
+.js #galaxies{height:max(660px,100svh - var(--bar));display:grid;grid-template-rows:auto 1fr auto}
+.deep-field,.deep-field canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.deep-field{z-index:-2;background:radial-gradient(ellipse at 60% 52%,#0f3233,transparent 69%),#01090d}
+.deep-field:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#020c0ece,transparent 17%,transparent 83%,#05151552);pointer-events:none}
+.atlas-top,.atlas-bottom{display:flex;align-items:center;justify-content:space-between;z-index:2}
+.atlas-top{display:grid;grid-template-columns:1fr auto 1fr;min-height:clamp(110px,15svh,174px);text-align:center;padding:10px 0 0}
+.map-heading{transition:opacity .3s}
+.map-heading h1{width:max-content;max-width:100%;margin-inline:auto;font-size:clamp(2.9rem,min(4.5vw,7svh),5.8rem);letter-spacing:-.052em}
+.map-heading p{font-size:clamp(.95rem,1.13vw,1.16rem);margin-top:.43em;color:#c9d6d1}
+.exit-orbit{display:flex;align-items:center;gap:4px;justify-self:start;font-weight:500}
+.exit-orbit canvas{transition:scale .35s;pointer-events:none}
+.exit-orbit:hover canvas{scale:1.2}
+.chart-hire{justify-self:end;min-height:46px;padding:10px 21px;font-size:.95rem}
+.map-stage{position:relative;width:min(93%,1920px);margin:auto;height:100%;min-height:0;touch-action:pan-y pinch-zoom}
+.star-chart{position:absolute;inset:0;pointer-events:none}
+.destination{position:absolute;display:grid;place-items:center;pointer-events:auto;transform:translate(-50%,-50%);isolation:isolate;outline-offset:0;border-radius:50%;width:var(--diam);height:var(--diam);will-change:transform}
+.destination:before{content:"";inset:21%;position:absolute;border-radius:100%;border:1px solid #ffe7b29c;opacity:0;scale:.65;transition:scale .45s,opacity .4s}
+.destination:focus-visible{outline:0}
+.destination:is(:focus-visible,:hover):before{opacity:1;scale:1}
+.destination:focus-visible:before{border:2px solid #dafff4;box-shadow:0 0 0 4px #042520}
+.core-mark{display:block;width:100%;height:100%;fill:url(#pearl-metal) #fff3d6;filter:drop-shadow(0 1px 2px #020b0b) drop-shadow(0 2px 9px #0822259e);overflow:visible}
+.destination .core-mark{width:var(--size);height:var(--size);transition:scale .4s var(--ease)}
+.destination:is(:hover,:focus-visible) .core-mark{scale:1.15}
+.destination .name{position:absolute;top:calc(50% + .63 * var(--size) + 6px);left:50%;transform:translateX(-50%);font-size:clamp(.92rem,1.2vw,1.36rem);font-weight:550;letter-spacing:.006em;white-space:nowrap;color:#fffaf0;line-height:1.3;text-shadow:0 1px 3px #001112,0 0 6px #000,0 0 12px #000;transition:color .32s;isolation:isolate}
+.destination .name:before{position:absolute;inset:-.32em -1.5em;content:"";z-index:-1;background:radial-gradient(closest-side,#010b0dcf 30%,transparent)}
+.destination:is(:focus-visible,:hover) .name{color:#ffe4ad}
+.atlas-bottom{justify-content:center;min-height:clamp(80px,10svh,118px);padding:12px 0 20px;gap:clamp(18px,3vw,62px)}
+.cluster-switch{display:flex;align-items:center;gap:clamp(24px,3vw,58px);border-bottom:1px solid #c8dcd333}
+.cluster-switch button,.pull-back,.travel-step{color:var(--mist);position:relative;min-height:46px;font-size:clamp(.95rem,1.15vw,1.16rem);font-weight:480}
+.cluster-switch button:after{content:"";position:absolute;bottom:-1px;left:0;width:100%;height:1px;background:var(--gold);transform:scaleX(0);transition:transform .4s}
+.cluster-switch button[aria-pressed=true]:after{transform:scaleX(1)}
+.cluster-switch button[aria-pressed=true],.cluster-switch button:hover,.travel-step:hover,.pull-back:hover{color:#f4dcb3}
+.travel-step,.pull-back,.star-proof{display:inline-flex;align-items:center;justify-content:center;gap:13px}
+.travel-step .icon{border:1px solid #d4cbbf73;width:46px;height:46px;padding:11px;border-radius:50%;transition:background .3s,border-color .3s}
+.travel-step:hover .icon{border-color:var(--gold);background:#e2be8221}
+.travel-step span:empty{display:none}
+.mark-paint{position:absolute}
+.encounter p{color:#dae5df;font-size:clamp(1rem,1.23vw,1.36rem);line-height:1.56;text-wrap:pretty}
+.encounter h2{font-size:clamp(3rem,5vw,6rem);letter-spacing:-.048em;line-height:1.07;text-wrap:balance;margin:0 0 .37em}
+.tool-skill h3{letter-spacing:0;font:480 clamp(.94rem,1.15vw,1.35rem)/1.4 "Hanken Grotesk",sans-serif;color:#ebd6b5}
+.tool-skill strong{font:400 clamp(2.9rem,4.6vw,5rem)/1 var(--display);letter-spacing:-.05em;font-variant-numeric:lining-nums}
+.tool-skill small{font:400 .38em/1 var(--display);letter-spacing:0;color:var(--mist)}
+.measure{display:flex;align-items:center;gap:clamp(12px,2vw,46px);margin:.6em 0 1.5em}
+.crystals{display:block;width:clamp(95px,9.6vw,182px);aspect-ratio:7.25;background:linear-gradient(to right,#ffe3b2 var(--level),#b6cfc04d var(--level));mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 20'%3E%3Cpath d='M14.5 0 22 10 14.5 20 7 10Z'/%3E%3C/svg%3E") 0 50%/20% 100% repeat-x}
+.star-proof{font-size:clamp(.95rem,1.13vw,1.2rem);line-height:1.35;min-height:44px;color:#f5d8a9;font-weight:550;margin-top:1em}
+.star-proof:hover{color:var(--ivory);text-decoration:underline;text-underline-offset:6px}
+.js .encounters{position:absolute;inset:0;pointer-events:none}
+.js .encounter{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10%}
+.js .encounter>.core-mark{display:none}
+.js .encounter>div{pointer-events:auto;width:27.8%;position:relative;z-index:2;text-shadow:0 2px 10px #010607}
+.js .tool-summary{margin-left:2%}
+.js .tool-skill{margin-right:2%;width:25.5%}
+.js .encounter>div:before{content:"";position:absolute;inset:-52% -32%;z-index:-1;background:radial-gradient(ellipse closest-side,#010a0dea 15%,#010a0db5 58%,transparent);pointer-events:none}
+.js .encounter>div:after{content:"";position:absolute;top:50%;height:1px;width:19%;background:linear-gradient(90deg,#e2bd8238,#fff1c7);box-shadow:0 0 8px #f5cd954f;pointer-events:none}
+.js .tool-summary:after{left:105%}
+.js .tool-skill:after{right:105%;transform:rotate(180deg)}
+.js #galaxies[data-inside] .map-heading{opacity:0}
+.js #galaxies[data-inside] .atlas-bottom{display:grid;grid-template-columns:1fr auto 1fr;width:92%;max-width:1420px;margin:auto}
+.travel-step:first-child{justify-self:end}
+.travel-step:last-child{justify-self:start}
+.pull-back{color:#ffe2b7;gap:10px;padding:0 1.5rem;border-inline:var(--rule)}
+.pull-back .icon{width:24px;height:24px}
+#galaxies[data-inside] .destination{pointer-events:none}
+#galaxies[data-inside] .destination .name,#galaxies[data-inside] .destination:before{visibility:hidden}
+#galaxies[data-inside] .destination .core-mark{transition:none;scale:1}
+#galaxies[data-inside] .star-chart{z-index:1}
+:root:not(.js) #galaxies{padding-bottom:4rem}
+:root:not(.js) .encounter{position:relative;display:grid;grid-template-columns:5.5rem 1fr 1fr;margin:0 auto;padding:42px 0;max-width:1200px;gap:4%;border-bottom:var(--rule)}
+:root:not(.js) .encounter .core-mark{width:64px;height:64px}
+:root:not(.js) .encounter h2{font-size:2.5rem}
+:root:not(.js) .map-heading p{display:none}
+@media(max-width:1000px){
+ .js .encounter>div{width:30%;margin:0}
+ .encounter h2{font-size:clamp(2.24rem,4.7vw,3rem)}
+ .atlas-top .chart-hire{padding:7px 12px;font-size:.89rem}
+ .exit-orbit canvas{width:56px}
+}
+@media(max-width:800px){
+ .js #galaxies{height:max(680px,100svh - var(--bar))}
+ .atlas-top{min-height:107px;padding-top:12px}
+ .map-heading h1{font-size:clamp(2.15rem,7vw,3rem)}
+ .map-heading p{font-size:.9rem}
+ .chart-hire{display:none}
+ .exit-orbit span{display:none}
+ .exit-orbit{position:relative;z-index:2}
+ .map-stage{width:96%}
+ .atlas-bottom{min-height:78px;padding:10px 8px 16px;gap:16px;justify-content:space-evenly}
+ .cluster-switch{gap:clamp(10px,3vw,24px);text-align:center}
+ .travel-step .icon{width:40px;height:40px;padding:9px}
+ .cluster-switch button{font-size:clamp(.86rem,2.32vw,1rem);line-height:1.3}
+ .destination .name{font-size:clamp(.81rem,2.2vw,1rem)}
+ .js #galaxies[data-inside]{height:auto;min-height:calc(100svh - var(--bar));grid-template-rows:auto 1fr auto}
+ .js #galaxies[data-inside] .map-heading{display:none}
+ .js #galaxies[data-inside] .atlas-top{min-height:63px;padding-top:2px;display:flex}
+ .js #galaxies[data-inside] .exit-orbit span{display:inline;font-size:.9rem}
+ .js #galaxies[data-inside] .map-stage{height:auto;width:100%;display:flex;flex-direction:column;justify-content:center}
+ .js #galaxies[data-inside] .map-stage:before{content:"";display:block;height:clamp(218px,32svh,375px);flex:none}
+ .js #galaxies[data-inside] .encounters{position:relative}
+ .js #galaxies[data-inside] .encounter,:root:not(.js) .encounter{display:block;position:relative;inset:auto;padding:0 7%;max-width:620px;margin:auto}
+ .js #galaxies[data-inside] .encounter>div{width:100%;margin:0}
+ .js .encounter>div:after{display:none}
+ .js .encounter>div:before{inset:-35% -15%}
+ .encounter h2{font-size:clamp(2.24rem,8.5vw,3.6rem);margin-bottom:12px}
+ .encounter p{font-size:clamp(.96rem,2.2vw,1.18rem);line-height:1.42}
+ .tool-skill{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+ .tool-skill h3{font-size:clamp(.88rem,2vw,1.05rem)}
+ .tool-skill p{grid-column:1/-1}
+ .tool-skill strong{font-size:2rem}
+ .tool-skill .crystals{width:85px}
+ .measure{margin:0;gap:8px}
+ .star-proof{font-size:.93rem;margin-top:3px;min-height:44px;justify-self:start}
+ .js #galaxies[data-inside] .tool-skill{padding-top:13px;border-top:var(--rule);margin-top:6px}
+ .tool-skill .star-proof{grid-column:1/-1;margin-top:-5px}
+ #galaxies[data-inside] .travel-step span{display:none}
+ .js #galaxies[data-inside] .atlas-bottom{padding:6px 0 14px;display:flex;gap:16px;justify-content:space-between;width:86%}
+ .pull-back{padding:0;border:0;font-size:.98rem}
+ .travel-step{min-width:44px}
+ :root:not(.js) .encounter{padding-block:25px}
+ :root:not(.js) .encounter .core-mark{margin-bottom:14px}
+}
+@media(max-width:540px){
+ .atlas-top{display:flex;justify-content:center;flex-direction:column;min-height:100px;padding:12px 0 0}
+ .map-heading h1{font-size:clamp(1.94rem,8vw,2.42rem)}
+ .atlas-top .exit-orbit{position:absolute;left:2.2%;margin-top:-31px}
+ .map-heading p{font-size:clamp(.78rem,3.35vw,.96rem);margin-top:9px}
+ .js #galaxies[data-inside] .atlas-top{align-items:flex-start;flex-direction:row;justify-content:flex-start;min-height:50px}
+ #galaxies[data-inside] .exit-orbit{position:relative;left:auto;margin:0}
+ .exit-orbit canvas{width:49px}
+ .destination .name{font-size:clamp(.75rem,3.3vw,.87rem)}
+ .atlas-bottom{gap:4px;padding-inline:3%}
+ .cluster-switch{gap:5px;flex:1;justify-content:space-evenly;border:0}
+ .cluster-switch button{font-size:clamp(.78rem,3.25vw,.9rem);padding:0 3px;max-width:82px;text-wrap:balance}
+ .travel-step .icon{width:36px;height:36px}
+ .encounter .measure{gap:5px}
+ .tool-skill .crystals{width:73px}
+}
+@media(max-width:359px){
+ .atlas-top .exit-orbit{left:0}
+ .exit-orbit canvas{width:44px}
+ .js #galaxies{height:max(600px,100svh - var(--bar))}
+ .tool-skill .crystals{display:none}
+ .atlas-bottom{padding-inline:1%}
+ .cluster-switch button{padding-inline:1px}
+ .travel-step .icon{width:33px;height:33px}
+}
+/* Leave through the same tunnel. Old and new scenery never overlap. */
+[data-effect=outbound]::view-transition-old(root){animation-name:leave-passage;animation-direction:reverse}
+[data-effect=outbound]::view-transition-new(root){animation-name:enter-passage;animation-direction:reverse}
+[data-effect=outbound] .portal .tunnel,[data-effect=passage] .portal .tunnel{visibility:hidden}
+[data-effect=outbound]::view-transition-old(root){transform-origin:50% 50%}
+#galaxies[data-travel=zoom]:not([data-inside]) .destination .name{animation:ink-in .84s both}
+@keyframes ink-in{0%,58%{opacity:0}100%{opacity:1}}
+@media(min-width:801px){
+ .encounter[data-code=highlevel] h2{font-size:clamp(2.22rem,4.48vw,5.6rem)}
+}
