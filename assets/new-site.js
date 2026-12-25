@@ -6,7 +6,7 @@ const all = (selector, root=document) => Array.from(root.querySelectorAll(select
 const html = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const routes = {
-  home:'Virtual Assistant, Ads & Web Development', websites:'Websites', newsletters:'HTML Newsletters',
+  home:'Full-Stack Application Developer', websites:'Websites', newsletters:'HTML Newsletters',
   'work-samples':'Work Samples', certificates:'Certificates', services:'Services', about:'About', contact:'Contact', galaxies:'Tool galaxies'
 };
 const legacy = {top:'home', work:'websites', mail:'newsletters', samples:'work-samples',

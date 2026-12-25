@@ -204,7 +204,16 @@ h1{font-size:clamp(3.2rem,5.1vw,5.9rem);font-variation-settings:"opsz" 35}
 .hero-text{position:relative;padding-left:2.2vw;margin-top:-3.5svh;z-index:1}
 .hero h1{font-size:clamp(3rem,min(6.3vw,11svh),7.55rem);white-space:nowrap;line-height:1.12;letter-spacing:-.063em;margin-left:-.025em;font-weight:460;font-variation-settings:"opsz" 32}
 .hero h1 em{font-weight:430}
-.hero .role{font-size:clamp(1.13rem,1.73vw,1.95rem);letter-spacing:-.025em;font-weight:500;color:var(--ivory);margin:1.15rem 0;line-height:1.36}
+.hero .role{font-size:clamp(1rem,1.47vw,1.75rem);letter-spacing:-.02em;font-weight:500;color:var(--ivory);margin:1.05rem 0 0;line-height:1.32;text-wrap:balance}
+.current-employer{display:inline-flex;align-items:center;gap:.45em;min-height:40px;font-size:clamp(.98rem,1.22vw,1.25rem);color:var(--jade);margin-bottom:.7rem}
+.current-employer .icon{width:.96em;height:.96em}
+.current-employer:is(:focus-visible,:hover){color:var(--gold);text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:1050px){
+ .role-divider{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .role-focus{display:block}
+}
+#about .current-job strong{display:inline-flex;align-items:center;gap:8px}
+#about .current-job strong:before{content:"";width:6px;height:6px;border-radius:100%;background:currentColor}
 .offer{font-size:clamp(1.05rem,1.33vw,1.45rem);max-width:25em;color:#c4d3cf;margin:0 0 clamp(25px,4.5svh,49px)}
 .stage{container-type:inline-size;width:min(100%,74svh,830px);aspect-ratio:1;justify-self:center;position:relative;margin-top:-3svh}
 .stage .emblem{left:50%;top:50%;width:100%;pointer-events:none}
@@ -442,7 +451,8 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  .stage{order:-1;margin:0 auto;width:clamp(272px,min(99%,44svh),520px)}
  .hero-text{margin:0 auto;text-align:center;padding:8px 0 18px;max-width:100%}
  .hero h1{font-size:clamp(2.35rem,10.75vw,5.4rem);letter-spacing:-.061em}
- .hero .role{font-size:clamp(1rem,3.7vw,1.4rem);margin:14px 0}
+ .hero .role{font-size:clamp(1rem,3.7vw,1.4rem);margin:10px 0 0}
+ .current-employer{min-height:44px;margin-bottom:4px;font-size:clamp(.9rem,3.8vw,1.1rem)}
  .hero .offer{max-width:29em;font-size:1rem;line-height:1.48;margin:0 auto 22px}
  .hero .actions{justify-content:center;gap:11px}
  .hero-end{padding:0 0 12px;gap:10px;grid-template-columns:auto auto}
@@ -889,7 +899,8 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
   .hero .stage{grid-column:2;grid-row:1;margin:0;width:min(92%,69svh);min-width:222px}
   .hero .hero-text{grid-column:1;grid-row:1;text-align:left;margin:0;padding:3px 0;align-self:center}
   .hero h1{font-size:clamp(2rem,5.2vw,3.25rem)}
-  .hero .role{font-size:clamp(.91rem,1.94vw,1.13rem);margin:8px 0}
+  .hero .role{font-size:clamp(.91rem,1.94vw,1.13rem);margin:7px 0 0}
+  .current-employer{min-height:32px;margin:0 0 3px;font-size:.9rem}
   .hero .offer{font-size:.92rem;line-height:1.36;margin:0 0 12px}
   .hero .actions{gap:7px;justify-content:start;flex-wrap:wrap}
   .hero .actions a.btn{font-size:.87rem;min-height:44px;padding:6px 11px}
