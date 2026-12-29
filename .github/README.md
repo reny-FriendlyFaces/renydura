@@ -6,6 +6,8 @@ I’m a software and product developer based in the Philippines. I work remotely
 
 ## Selected work
 
+[Tour the Friendly Faces Senior Care staff portal](https://renydura.pages.dev/friendly-faces). I built tools for scheduling visits, resolving time discrepancies, reviewing invoices and exporting approved payroll to Viventium. The tour uses fictional records and includes desktop and phone layouts.
+
 [Explore Axis One](https://renydura.pages.dev/axis-one), a multi-business operations app I built for tracking inquiries, quotes, event staffing and invoices. The eight screens use fictional records.
 
 [Explore the website demos](https://renydura.pages.dev/websites) to compare how people plan a visit, place an order or choose a seat.

@@ -138,6 +138,9 @@ function viewportSwitch(root){
     fit();
     all('button',group).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
     root.classList.toggle('narrow',btn.matches('.phone-view'));
+    if(root===viewer && viewer.open && viewer.hasAttribute('data-tour')){
+      setZoom(false);readPage(pageNo);
+    }
   });
   // Preserve an explicit choice on rotation, otherwise follow the device.
   let manual=false;
@@ -181,7 +184,7 @@ function gallery(root){
       short.className='compact-title';short.textContent=item.dataset.shortTitle;
       label.className='full-title';
       button.append(image,label,short);
-    }else if(kind==='axis')button.append(label);
+    }else if(kind==='tour')button.append(label);
     else button.append(image,label);
     if(kind==='email')button.insertAdjacentHTML('beforeend',symbol('next'));
     strip.append(button);
@@ -198,7 +201,7 @@ function gallery(root){
     return button;
   });
   const compact=document.createElement('select');
-  if(kind==='sample'||kind==='award'||kind==='axis'){
+  if(kind==='sample'||kind==='award'||kind==='tour'){
     compact.className='compact-index';
     compact.setAttribute('aria-label',strip.getAttribute('aria-label'));
     strip.after(compact);
@@ -235,7 +238,7 @@ function gallery(root){
       compact.selectedIndex=idx;
     }
     if($('.position',root))$('.position',root).textContent=(idx+1)+' / '+items.length;
-    if(kind==='website')root.closest('.page').toggleAttribute('data-app',item.classList.contains('axis'));
+    if(kind==='website')root.closest('.page').toggleAttribute('data-app',!!item.dataset.system);
     root.dataset.world=item.dataset.tone;
     html.dataset.world=item.dataset.tone;
     const currentBtn=choices[allItems.indexOf(item)];
@@ -274,14 +277,18 @@ function gallery(root){
     origin=null;
   },{passive:true});
   return part=>{
-    if(kind==='email' && !part)select(selected||allItems[0],false);
+    if(kind==='website' && part)select(allItems.find(item=>item.dataset.system===part)||selected||allItems[0],false);
+    else if(kind==='email' && !part)select(selected||allItems[0],false);
     else if(!selected || part || filters.length)filter(part);
     else select(selected,false);
   };
 }
-const study=$('.axis-tour');
-const studyScreens=all('[data-preview="axis"]',study);
-all('[data-gallery]').forEach(root=>galleries.set(root===study?'websites/axis-one':root.closest('.page').id,gallery(root)));
+const studies=new Map(all('[data-study]').map(study=>[study.dataset.study,study]));
+for(const root of all('[data-gallery]')){
+  const key=root.dataset.study?'websites/'+root.dataset.study:root.closest('.page').id;
+  galleries.set(key,gallery(root));
+}
+let study=null,studyScreens=[];
 viewportSwitch(viewer);
 const zoom=$('#zoom'),paging=$('.paging',viewer),links=$('.viewer-links',viewer);
 let pages=[],pageNo=0,docName='',inTour=false;
@@ -295,10 +302,10 @@ function setZoom(large){
 function readPage(index){
   pageNo=(index+pages.length)%pages.length;
   const img=document.createElement('img');
-  img.src=pages[pageNo];
+  img.src=inTour&&viewer.classList.contains('narrow')?studyScreens[pageNo].dataset.phone:pages[pageNo];
   if(inTour){
     const shot=studyScreens[pageNo];
-    $('#viewer-title').textContent='Axis One · '+shot.closest('article').dataset.choice;
+    $('#viewer-title').textContent=study.dataset.title+' · '+shot.closest('article').dataset.choice;
     img.alt=$('img',shot).alt;
   }else img.alt=docName+' · Page '+(pageNo+1);
   screen.replaceChildren(img);
@@ -403,13 +410,14 @@ function launchProject(){
 restartProject.onclick=launchProject;
 function preview(link){
   const row=link.closest('article'),kind=link.dataset.preview;
-  inTour=kind==='axis';
+  inTour=kind==='tour';
+  viewer.toggleAttribute('data-tour',inTour);
   const paper=inTour||kind==='sample'||kind==='award';
   docName=$('h2',row).textContent;
   $('#viewer-title').textContent=docName;
   viewer.dataset.kind=inTour?'sample':kind;
   setZoom(false);
-  zoom.hidden=!paper;$('.display-switch',viewer).hidden=paper;
+  zoom.hidden=!paper;$('.display-switch',viewer).hidden=paper&&!inTour;
   $(pocket.matches?'.phone-view':'.wide-view',viewer).click();
   links.replaceChildren();pages=[];
   // On GitHub Pages, the restaurant and the portfolio share a host.
@@ -419,11 +427,13 @@ function preview(link){
   delete viewer.dataset.live;
   liveTarget=null;
   if(inTour){
+    study=link.closest('[data-study]');
+    studyScreens=all('[data-preview=tour]',study);
     pages=studyScreens.map(a=>a.href);
     readPage(studyScreens.indexOf(link));
     const note=document.createElement('span');
     note.textContent='Fictional data';
-    links.append(note,$('.axis-end a',study).cloneNode(true));
+    links.append(note,$('[data-window]',study).cloneNode(true));
   }else if(paper){
     pages=kind==='award'?[link.href]:all('.file-pages a',row).map(a=>a.href);
     readPage(0);
@@ -455,14 +465,14 @@ function preview(link){
 }
 $('#close').onclick=()=>viewer.close();
 viewer.onclose=()=>{
-  if(inTour && !$('#websites').hidden && $('#websites').hasAttribute('data-case')){
+  if(inTour && !$('#websites').hidden && !study.hidden){
     const pick=$('.compact-index',study);
     if(pick.selectedIndex!==pageNo){
       pick.selectedIndex=pageNo;pick.onchange();
       studyScreens[pageNo].focus({preventScroll:true});
     }
   }
-  inTour=false;pages=[];
+  inTour=false;study=null;studyScreens=[];pages=[];viewer.removeAttribute('data-tour');
   fingers=single=previousTap=null;
   liveTarget=null;delete viewer.dataset.live;screen.replaceChildren();
 };
@@ -474,10 +484,11 @@ all('[data-preview]').forEach(a=>a.onclick=e=>{
   if(!viewer.showModal || e.metaKey || e.ctrlKey || e.shiftKey)return;
   e.preventDefault();preview(a);
 });
-// Serené and Grand Tours disallow embedding. Always open its actual URL as a top-level
-// document. Leave the native link alone on phones and for modified clicks.
-all('[data-window="popup"]').forEach(link=>link.onclick=e=>{
-  if(pocket.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+// Live sites with frame restrictions need their own top-level document.
+// This also covers the launch link in the desktop and phone preview dialog.
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a[data-window="popup"]');
+  if(!link||e.defaultPrevented||pocket.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   const width=Math.round(Math.min(window.screen.availWidth*.93,1440));
   const height=Math.round(Math.min(window.screen.availHeight*.90,960));
@@ -1032,15 +1043,18 @@ function navigate(initial=false){
     });
     updateSearch(route,part);
     delete html.dataset.world;
-    const isStudy=route==='websites' && part==='axis-one';
+    const tour=route==='websites' && studies.get(part);
     if(route==='websites'){
       const section=$('#websites');
-      if(isStudy)section.dataset.case='axis';
+      for(const item of studies.values())item.hidden=item!==tour;
+      if(tour)section.dataset.case=part;
       else delete section.dataset.case;
-      $('#websites-title').innerHTML=isStudy?'Axis <em>One</em>':'Websites <em>&amp; apps</em>';
+      $('#websites-title').innerHTML=tour
+        ?(part==='friendly-faces'?'Friendly Faces <em>Senior Care</em>':'Axis <em>One</em>')
+        :'Websites <em>&amp; apps</em>';
     }
-    if(isStudy)galleries.get('websites/axis-one')();
-    else galleries.get(route)?.(part);
+    galleries.get(route)?.(part);
+    if(tour)galleries.get('websites/'+part)();
     if(route==='contact' && part && all('option',service).some(o=>o.value===part)){
       editBrief();service.value=part;
     }
