@@ -473,7 +473,9 @@ $('#copy').onclick=async()=>{
 // Lazy loading keeps direct project links independent of the WebGL bundle.
 const stage=$('.stage'),emblem=$('.emblem'),canvas=$('#prism'),opening=$('#opening'),pause=$('.pause');
 let model,loading,fallback=false,activeFrame=0,visible=true,paused=false,last=0,elapsed=0,started=0;
-let skipTimer,entryTimer,screenSize=0,limit=1440,slow=0;
+const filmLength=15.8,assembly=11.2,track=$('#opening .track');
+let filmFrame=0,heldAt=null,screenSize=0,limit=1440,slow=0;
+const filmTime=(now=performance.now())=>Math.max(0,((heldAt??now)-started)*.001);
 const jewels=all('.jewel'),pauseAll=$('.pause-all');
 let orbitTime=0;
 const hover=matchMedia("(hover:hover)");
@@ -516,7 +518,7 @@ function resizeModel(){
 }
 new ResizeObserver(resizeModel).observe(emblem);
 function shouldDraw(){
-  return (model || fallback || loading) && !document.hidden && !reduce.matches && (opening.open ||
+  return (model || fallback || loading) && !document.hidden && !reduce.matches && (opening.open ? filmTime()>=assembly :
     (html.dataset.page==='home' && visible && !paused && !viewer.open));
 }
 function wake(){
@@ -537,7 +539,7 @@ function frame(now){
     }
     last=now;
     if(!opening.open)elapsed+=Math.min(diff,90)*.001;
-    const progress=opening.open?Math.max(0,Math.min(1,(now-started)/6000)):1;
+    const progress=opening.open?Math.max(0,Math.min(1,(filmTime(now)-assembly)/(filmLength-assembly))):1;
     if(screenSize>0){
       if(!opening.open && !moving && !$('.jewel:focus-visible, .jewel:active') && !(hover.matches && $('.jewel:hover')))orbitTime+=Math.min(diff,90)*.001;
       if(!opening.open)window.flight.preview(now);
@@ -640,7 +642,7 @@ let preparingScore=false;
 async function prepareCue(){
   if(preparingScore||!blocked||!enabled||!opening.open||!score.paused||
     score.networkState!==HTMLMediaElement.NETWORK_IDLE||!score.readyState||
-    !/^https?:/.test(score.currentSrc)||score.seekable.length&&score.seekable.end(0)>=6)return;
+    !/^https?:/.test(score.currentSrc)||score.seekable.length&&score.seekable.end(0)>=filmLength)return;
   preparingScore=true;
   try{
     const response=await fetch(score.currentSrc,{cache:'force-cache'});
@@ -655,7 +657,7 @@ score.addEventListener('suspend',prepareCue);
 score.addEventListener('canplay',prepareCue);
 function alignToScene(){
   if(!alignScore||!opening.open||!score.readyState)return;
-  const cue=Math.min(6,Math.max(0,(performance.now()-started)/1000));
+  const cue=Math.min(filmLength,filmTime());
   if(Math.abs(score.currentTime-cue)>.12){
     try{score.currentTime=cue}catch{} // A stream without seeking may still play.
   }
@@ -709,6 +711,17 @@ document.addEventListener('touchend',unlock,{passive:true});
 document.addEventListener('keydown',unlock);
 document.addEventListener('click',unlock);
 document.addEventListener('visibilitychange',()=>{
+  if(opening.open){
+    opening.classList.toggle('sleeping',document.hidden);
+    if(document.hidden){
+      heldAt=performance.now();
+      cancelAnimationFrame(filmFrame);
+    }else if(heldAt!==null){
+      started+=performance.now()-heldAt;
+      heldAt=null;
+      filmFrame=requestAnimationFrame(runIntro);
+    }
+  }
   if(document.hidden){attempt++;score.autoplay=false;score.pause()}
   else if(enabled)playMusic();
 });
@@ -728,25 +741,37 @@ function revealHeader(){
   mast.classList.add('arriving');
 }
 function startIntro(){
-  if(reduce.matches||opening.open||!opening.showModal)return;
+  if(reduce.matches||opening.open||!opening.showModal||!window.firstLight)return;
   store('sessionStorage','rd-opening','1');
   elapsed=0;finishHeader();blocked=false;reflectMusic();
   opening.append(emblem);
   emblem.classList.remove('live');
   opening.showModal();
   $('#skip').focus({preventScroll:true});
-  // The first frame, the light sweep and the music have one cue.
+  html.classList.add('prologue');
+  window.firstLight.start();
   started=performance.now();
+  heldAt=document.hidden?started:null;
+  resizeModel();wake();
   setLevel(openingLevel);
   score.autoplay=enabled&&!document.hidden;
   playMusic(true);
-  opening.classList.add('rolling');
-  runIntro();
+  runIntro(started);
 }
-function runIntro(){
-  resizeModel();wake();
-  entryTimer=setTimeout(()=>{
-    if(!opening.open)return;
+function runIntro(now){
+  if(!opening.open)return;
+  const t=filmTime(now);
+  if(t>=filmLength){endIntro(true);return}
+  filmFrame=requestAnimationFrame(runIntro);
+  if(t>=assembly&&html.classList.contains('prologue')){
+    html.classList.remove('prologue');
+    wake();
+  }
+  track.style.transform='scaleX('+(t/filmLength)+')';
+  if(t<assembly+1.9)emblem.style.opacity=String(Math.min(1,Math.max(0,(t-assembly-.62)/1.09)));
+  else if(emblem.style.opacity!=='1')emblem.style.opacity='1';
+  window.firstLight.paint(t);
+  if(t>=filmLength-1.2&&!opening.classList.contains('entering')){
     // Match the composited camera's last frame to the actual home position.
     const start=emblem.getBoundingClientRect();
     const end=stage.getBoundingClientRect();
@@ -756,18 +781,19 @@ function runIntro(){
     opening.style.setProperty('--scale',scale);
     opening.classList.add('entering');
     setLevel(roomLevel,1200);
-  },4800);
-  skipTimer=setTimeout(()=>endIntro(true),6000);
+  }
 }
 function endIntro(complete=false){
   if(!opening.open)return;
-  clearTimeout(skipTimer);clearTimeout(entryTimer);
+  cancelAnimationFrame(filmFrame);heldAt=null;
+  html.classList.remove('prologue');
+  window.firstLight.stop();
+  emblem.style.removeProperty('opacity');
   clearTimeout(inviteTimer);blocked=false;score.autoplay=false;alignScore=false;
   if(!complete)setLevel(roomLevel,280);
   else {setLevel(roomLevel);revealHeader()}
   opening.close();
-  opening.classList.remove('rolling');
-  opening.classList.remove('entering');
+  opening.classList.remove('sleeping','entering');
   stage.append(emblem);
   emblem.classList.remove('live');
   resizeModel();wake();

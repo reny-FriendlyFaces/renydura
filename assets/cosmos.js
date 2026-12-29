@@ -710,7 +710,7 @@ function paintLight(now,force=false){
 const state=now=>({now,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,resize,x,y,...camera()});
 function tick(now){
  request=0;
- if(html.dataset.page==='galaxies'||document.hidden||reduce.matches||html.classList.contains('paused')||document.querySelector('#viewer[open]')){
+ if(html.classList.contains('prologue')||html.dataset.page==='galaxies'||document.hidden||reduce.matches||html.classList.contains('paused')||document.querySelector('#viewer[open]')){
    planetLast=0;return;
  }
  paintLight(now);

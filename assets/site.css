@@ -132,28 +132,37 @@ dialog::backdrop{background:#02100ee8}
 #viewer[data-kind="email"]{max-width:900px}
 #screen iframe{background:#fff;color-scheme:light}
 :root:not(.js) .mast{position:static}
-/* A single studio light catches the nacre. */
+/* Prologue — the clock is shared by the film, the score and the prism. */
 .emblem:after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#fffde550,transparent 17%),radial-gradient(closest-side,#fff0b833,transparent 28%);mix-blend-mode:screen}
 #opening[open]{display:block;position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:none;isolation:isolate}
 #opening::backdrop{background:transparent}
-#opening::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 43%,#00171966 0%,#061716ad 40%,#020909ed 93%);transition:opacity 1.15s ease;animation:room-light 3.3s both}
-#opening .emblem{width:clamp(230px,min(66vw,56svh),660px);left:50%;top:43%;pointer-events:none;animation:assemble 3.7s both}
-#opening p{position:absolute;top:calc(43% + min(33vw,28svh) + 8px);left:0;width:100%;text-align:center;color:var(--ivory);font-size:clamp(2.1rem,4.1vw,4.6rem);letter-spacing:-.03em;animation:lockup 6s both}
-.opening-controls{position:absolute;display:flex;align-items:center;justify-content:space-between;top:0;left:0;right:0;min-height:var(--bar);z-index:2}
+#opening .universe{position:absolute;z-index:0;inset:0;background:#010508;overflow:hidden}
+#opening[open] .dust{position:absolute;inset:-6%;background:url(space/first-light.webp) center 68%/cover;opacity:0;will-change:transform,opacity}
+#opening .universe:before,#opening .universe:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+#opening .universe:before{background:radial-gradient(ellipse at 50% 38%,transparent 24%,#010d11a8 80%,#000d 100%),linear-gradient(0deg,#010605df,transparent 59%,#0006)}
+#opening .universe:after{background:linear-gradient(transparent 46%,#02090da6 69%,#03090baa 85%,#0008)}
+#origin-field{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+#opening .emblem{width:min(72vw,56svh,660px);left:50%;top:43%;pointer-events:none;z-index:1;opacity:0}
+#opening .signature{position:absolute;z-index:2;top:calc(43% + min(36vw,28svh,330px) + 6px);left:0;width:100%;text-align:center;color:var(--ivory);font-size:clamp(1.5rem,min(9.5vw,8.4svh),4.6rem);letter-spacing:-.03em;opacity:0}
+#opening .signature em{color:var(--gold)}
+.story-card{position:absolute;z-index:2;top:68%;left:0;width:100%;text-align:center;font:400 clamp(1.1rem,min(5.4vw,6.15svh),5rem)/1.19 var(--display);letter-spacing:-.035em;text-shadow:0 1px 17px #02120f;opacity:0;white-space:nowrap}
+.story-card span,.story-card em{display:block}
+.story-card em{color:#ebd2a7;letter-spacing:-.025em;font-size:1.09em}
+.story-card b{display:inline-block;font-weight:inherit}
+#opening .star-name{position:absolute;z-index:2;top:0;left:0;opacity:0;color:#ffefcf;font-size:clamp(.8rem,min(1.35vw,2.15svh),1.3rem);letter-spacing:.105em;text-shadow:0 1px 6px black,0 0 12px #031919;pointer-events:none}
+.opening-controls{position:absolute;display:flex;align-items:center;justify-content:space-between;top:0;left:0;right:0;min-height:var(--bar);z-index:4}
 #skip{display:flex;gap:14px;align-items:center;justify-content:center;padding:8px 21px;min-height:44px;border:var(--rule);border-radius:48px;background:#051514ad}
-.track{height:1px;position:absolute;bottom:0;background:var(--gold);width:100%;animation:roll 6s linear;transform-origin:left}
-.light{position:absolute;width:min(60vw,60svh);height:2px;top:43%;left:50%;transform:translate(-50%,-50%);background:linear-gradient(90deg,transparent,var(--gold),#fff,var(--gold),transparent);animation:trace 2.55s both;z-index:1}
-.light:before{content:"";position:absolute;inset:-12px 0;background:inherit;filter:blur(16px)}
-#opening.entering:before{animation:none;opacity:0}
+#opening .track{height:1px;position:absolute;bottom:0;background:var(--gold);width:100%;transform:scaleX(0);transform-origin:left;z-index:3}
 #opening.entering .emblem{animation:arrive 1.2s var(--ease) both}
+#opening.sleeping .emblem{animation-play-state:paused}
 @keyframes arrive{from{transform:translate(-50%,-50%)}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--scale))}}
-@keyframes room-light{from{box-shadow:inset 0 0 0 100vmax #000}to{box-shadow:inset 0 0 0 100vmax transparent}}
-@keyframes trace{0%,10%{opacity:0;transform:translate(-50%,-50%) scaleX(0)}37%{opacity:1;transform:translate(-50%,-50%) scaleX(.58)}100%{opacity:0;transform:translate(-50%,-50%) scaleX(1.25)}}
-@keyframes assemble{0%,18%{opacity:0;filter:brightness(.05)}44%{opacity:1;filter:brightness(.62)}100%{opacity:1;filter:none}}
-@keyframes lockup{0%,47%{opacity:0;transform:translateY(14px);letter-spacing:.05em}64%,79%{opacity:1;transform:none}91%,100%{opacity:0;transform:translateY(12px)}}
-@keyframes roll{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (max-width:800px){
- #opening p{top:calc(43% + max(120px,min(33vw,28svh)) + 15px)}
+@media(max-aspect-ratio:4/5){
+ .story-card{font-size:6.72vw;line-height:1.3;top:66.5%}
+ #opening[open] .dust{background-position:47% 50%}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .story-card{top:73%;font-size:min(6.9svh,5.7vw)}
+ #opening .star-name{font-size:.74rem}
 }
 /* Scalable planet horizon and atmospheric light. */
 :root{--shade:#092020;--scene:url(space/orbit-4k.webp);--gap:clamp(28px,4.3vw,78px);--bar:clamp(75px,10svh,94px)}
@@ -741,12 +750,6 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
 [data-effect=fade]::view-transition-new(root){animation-name:quiet-in}
 [data-effect=fade]::view-transition-old(root){animation-name:quiet-in;animation-direction:reverse}
 @keyframes quiet-in{from{opacity:0}to{opacity:1}}
-#opening p em{color:var(--gold)}
-#opening .emblem{z-index:1}
-#opening .opening-controls{z-index:3}
-#opening.entering:before{opacity:0}
-#opening.entering .emblem{animation-name:arrive}
-
 /* The chamber stays dark until the first scene, without a flash of navigation. */
 .await-opening:not(.js) :is(.mast,#home){visibility:hidden}
 #opening .sound[data-invite]{
@@ -911,8 +914,6 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
   .portal{font-size:.87rem;gap:5px}
   .motion{gap:4px}
   .motion .replay{font-size:0;justify-content:center}
-  #opening p{font-size:clamp(1.54rem,7.8svh,2.15rem);top:74%}
-  #opening .emblem{width:min(52svh,320px)}
   .viewer-bar{padding:3px 10px 3px 16px}
   .viewer-bar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .viewer-tools,.viewer-links{padding-block:3px}

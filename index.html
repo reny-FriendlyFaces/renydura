@@ -30,12 +30,13 @@
     }
   } catch {}
 </script>
-<link rel="stylesheet" href="assets/site.css">
-<script src="assets/cosmos.js" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=first-light">
+<script src="assets/cosmos.js?v=first-light" defer></script>
 <script src="assets/flight.js" defer></script>
 <link rel="stylesheet" href="assets/galaxies.css">
 <script src="assets/galaxies.js" defer></script>
-<script src="assets/new-site.js" defer></script>
+<script src="assets/origin.js?v=first-light" defer></script>
+<script src="assets/new-site.js?v=first-light" defer></script>
 </head>
 <body>
 <audio id="score" preload="auto" loop playsinline src="assets/intro-soundtrack.mp3"></audio>
@@ -743,9 +744,20 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <div class="viewer-tools"><span class="paper-tip">Pinch or double-tap to zoom</span><div class="display-switch js-only" role="group" aria-label="Preview viewport"><button class="wide-view" aria-pressed="true" aria-label="Desktop view" title="Desktop view"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg></button><button class="phone-view" aria-pressed="false" aria-label="Mobile view" title="Mobile view"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></button></div><button type="button" id="restart-project" hidden aria-label="Reload live site from the beginning" title="Reload live site"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg><span>Restart</span></button><button id="zoom" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg> Zoom</button><div class="paging"><div class="stepper js-only"><button data-step="-1" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><span aria-live="polite" class="position"></span><button data-step="1" aria-label="Next page"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div></div></div><div id="screen" tabindex="0" role="region" aria-label="Preview content"></div>
  <div class="viewer-links"></div>
 </dialog>
-<dialog id="opening" aria-label="Portfolio introduction">
- <div class="light"></div><div class="track"></div>
- <p>Reny T. <em>Dura Jr.</em></p>
+<dialog id="opening" aria-label="Portfolio introduction" aria-describedby="origin-story">
+ <div class="universe" aria-hidden="true">
+  <div class="dust"></div>
+  <canvas id="origin-field"></canvas>
+  <span class="star-name">Code</span><span class="star-name">Design</span><span class="star-name">Operations</span>
+ </div>
+ <div id="origin-story">
+  <div class="story-card"><span>In the beginning,</span> <em>space itself expanded.</em></div>
+  <div class="story-card"><span>Then, out of darkness,</span> <em>The first stars ignited.</em></div>
+  <div class="story-card"><span>I chose the cosmos to show</span> <em>how my work connects.</em></div>
+  <span class="sr">Code, design and operations.</span>
+  <p class="signature">Reny T. <em>Dura Jr.</em></p>
+ </div>
+ <div class="track" aria-hidden="true"></div>
  <div class="wide opening-controls"><button type="button" class="sound js-only" aria-pressed="false" aria-label="Sound off" title="Sound off"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span></button><button id="skip">Skip <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div>
 </dialog>
 <canvas id="flight" aria-hidden="true"></canvas>
