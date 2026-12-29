@@ -6,6 +6,8 @@ I’m a software and product developer based in the Philippines. I work remotely
 
 ## Selected work
 
+[Explore Axis One](https://renydura.pages.dev/axis-one), a multi-business operations app I built for tracking inquiries, quotes, event staffing and invoices. The eight screens use fictional records.
+
 [Explore the website demos](https://renydura.pages.dev/websites) to compare how people plan a visit, place an order or choose a seat.
 
 - **Serené Wellness** lets visitors compare treatments in English or Filipino before planning a visit.

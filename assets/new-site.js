@@ -168,7 +168,7 @@ function gallery(root){
   const strip=$('.switches',root),filters=all('[data-filter]',root);
   let selected=null,items=allItems;
   const choices=allItems.map((item,i)=>{
-    const title=$('h2',item).textContent;
+    const title=item.dataset.choice||$('h2',item).textContent;
     const button=document.createElement('button');
     button.type='button';
     button.setAttribute('aria-label',title);
@@ -181,7 +181,8 @@ function gallery(root){
       short.className='compact-title';short.textContent=item.dataset.shortTitle;
       label.className='full-title';
       button.append(image,label,short);
-    }else button.append(image,label);
+    }else if(kind==='axis')button.append(label);
+    else button.append(image,label);
     if(kind==='email')button.insertAdjacentHTML('beforeend',symbol('next'));
     strip.append(button);
     item.hidden=true;
@@ -197,7 +198,7 @@ function gallery(root){
     return button;
   });
   const compact=document.createElement('select');
-  if(kind==='sample'||kind==='award'){
+  if(kind==='sample'||kind==='award'||kind==='axis'){
     compact.className='compact-index';
     compact.setAttribute('aria-label',strip.getAttribute('aria-label'));
     strip.after(compact);
@@ -228,12 +229,13 @@ function gallery(root){
     const idx=items.indexOf(item);
     if(compact.isConnected){
       if(items!==compact.catalog){
-        compact.replaceChildren(...items.map(it=>new Option($('h2',it).textContent)));
+        compact.replaceChildren(...items.map(it=>new Option(it.dataset.choice||$('h2',it).textContent)));
         compact.catalog=items;
       }
       compact.selectedIndex=idx;
     }
     if($('.position',root))$('.position',root).textContent=(idx+1)+' / '+items.length;
+    if(kind==='website')root.closest('.page').toggleAttribute('data-app',item.classList.contains('axis'));
     root.dataset.world=item.dataset.tone;
     html.dataset.world=item.dataset.tone;
     const currentBtn=choices[allItems.indexOf(item)];
@@ -277,10 +279,12 @@ function gallery(root){
     else select(selected,false);
   };
 }
-all('[data-gallery]').forEach(root=>galleries.set(root.closest('.page').id,gallery(root)));
+const study=$('.axis-tour');
+const studyScreens=all('[data-preview="axis"]',study);
+all('[data-gallery]').forEach(root=>galleries.set(root===study?'websites/axis-one':root.closest('.page').id,gallery(root)));
 viewportSwitch(viewer);
 const zoom=$('#zoom'),paging=$('.paging',viewer),links=$('.viewer-links',viewer);
-let pages=[],pageNo=0,docName='';
+let pages=[],pageNo=0,docName='',inTour=false;
 function setZoom(large){
   viewer.classList.toggle('zoomed',large);
   zoom.setAttribute('aria-pressed',String(large));
@@ -292,7 +296,11 @@ function readPage(index){
   pageNo=(index+pages.length)%pages.length;
   const img=document.createElement('img');
   img.src=pages[pageNo];
-  img.alt=docName+' · Page '+(pageNo+1);
+  if(inTour){
+    const shot=studyScreens[pageNo];
+    $('#viewer-title').textContent='Axis One · '+shot.closest('article').dataset.choice;
+    img.alt=$('img',shot).alt;
+  }else img.alt=docName+' · Page '+(pageNo+1);
   screen.replaceChildren(img);
   $('.position',paging).textContent=(pageNo+1)+' / '+pages.length;
   screen.scrollTo(0,0);
@@ -395,10 +403,11 @@ function launchProject(){
 restartProject.onclick=launchProject;
 function preview(link){
   const row=link.closest('article'),kind=link.dataset.preview;
-  const paper=kind==='sample'||kind==='award';
+  inTour=kind==='axis';
+  const paper=inTour||kind==='sample'||kind==='award';
   docName=$('h2',row).textContent;
   $('#viewer-title').textContent=docName;
-  viewer.dataset.kind=kind;
+  viewer.dataset.kind=inTour?'sample':kind;
   setZoom(false);
   zoom.hidden=!paper;$('.display-switch',viewer).hidden=paper;
   $(pocket.matches?'.phone-view':'.wide-view',viewer).click();
@@ -409,7 +418,13 @@ function preview(link){
   restartProject.hidden=!live;
   delete viewer.dataset.live;
   liveTarget=null;
-  if(paper){
+  if(inTour){
+    pages=studyScreens.map(a=>a.href);
+    readPage(studyScreens.indexOf(link));
+    const note=document.createElement('span');
+    note.textContent='Fictional data';
+    links.append(note,$('.axis-end a',study).cloneNode(true));
+  }else if(paper){
     pages=kind==='award'?[link.href]:all('.file-pages a',row).map(a=>a.href);
     readPage(0);
   }else if(live){
@@ -440,6 +455,14 @@ function preview(link){
 }
 $('#close').onclick=()=>viewer.close();
 viewer.onclose=()=>{
+  if(inTour && !$('#websites').hidden && $('#websites').hasAttribute('data-case')){
+    const pick=$('.compact-index',study);
+    if(pick.selectedIndex!==pageNo){
+      pick.selectedIndex=pageNo;pick.onchange();
+      studyScreens[pageNo].focus({preventScroll:true});
+    }
+  }
+  inTour=false;pages=[];
   fingers=single=previousTap=null;
   liveTarget=null;delete viewer.dataset.live;screen.replaceChildren();
 };
@@ -1009,7 +1032,15 @@ function navigate(initial=false){
     });
     updateSearch(route,part);
     delete html.dataset.world;
-    galleries.get(route)?.(part);
+    const isStudy=route==='websites' && part==='axis-one';
+    if(route==='websites'){
+      const section=$('#websites');
+      if(isStudy)section.dataset.case='axis';
+      else delete section.dataset.case;
+      $('#websites-title').innerHTML=isStudy?'Axis <em>One</em>':'Websites <em>&amp; apps</em>';
+    }
+    if(isStudy)galleries.get('websites/axis-one')();
+    else galleries.get(route)?.(part);
     if(route==='contact' && part && all('option',service).some(o=>o.value===part)){
       editBrief();service.value=part;
     }

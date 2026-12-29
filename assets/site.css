@@ -1109,3 +1109,74 @@ html:not([data-page=home]) .page-head h1,.contact-info h1,.contact-info p,.g-too
  .js #services .path:first-child.chosen .service-copy{margin-top:8px}
  .js #services .path:first-child.chosen .service-copy h3{font-size:clamp(1.55rem,6.5vw,2rem)}
 }
+
+/* A case study shares the gallery's planetary backdrop and audio. */
+#websites:not([data-case]) .axis-tour,#websites[data-case] .sites,
+#websites:not([data-case]):not([data-app]) .axis-cta,
+#websites:is([data-case],[data-app]) .page-head .btn:not(.axis-cta){display:none}
+#websites-title{word-spacing:.045em}
+#websites[data-case] .page-head{margin-bottom:4px}
+.axis-intro,.axis-end{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mist)}
+.axis-intro a,.axis-tour .media span{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--gold);font-weight:550}
+.axis-intro a:hover,.axis-tour .media:hover span{color:var(--ivory)}
+.axis-tour .gallery-foot{padding:9px 0;margin:9px 0 30px;border-block:var(--rule);gap:14px}
+.axis-tour .switches{justify-content:space-between;padding:0 5px;gap:6px}
+.axis-tour .switches button{font-weight:520;border:0;border-radius:0;padding:.4em .65em;color:var(--mist)}
+.axis-tour .switches button[aria-pressed=true]{background:none;box-shadow:inset 0 -2px var(--gold);color:#ffe0ab}
+.axis-tour .switches button:focus-visible{outline-offset:-3px}
+.axis-tour .switches button:hover{color:#fff}
+.axis-tour .media{cursor:zoom-in}
+.axis-tour .media span{justify-content:center;background:#0a2121;font-size:.95rem}
+.axis-tour .media:hover img,.axis .browser:hover img{filter:none}
+.axis-tour .info h2{font-size:clamp(2rem,3.1vw,3.9rem)}
+.axis-tour .info p{font-size:clamp(1.01rem,1.23vw,1.24rem);margin:1em 0 0}
+.axis-end{margin-top:30px;padding:12px 0;border-top:var(--rule);flex-wrap:wrap}
+.axis-end p{font-size:1rem}
+@media(min-width:851px) and (max-width:1300px){
+ .sites .switches button{padding:5px;gap:7px}
+ .sites .switches button img{width:42px}
+ .sites .gallery-foot{gap:12px}
+ .axis-tour .switches button{padding:.35em .23em;font-size:.94rem}
+}
+@media(min-width:851px) and (max-width:1110px){
+ .sites .switches button img{display:none}
+ .axis-tour .exhibit{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:26px}
+ .axis-tour .info h2{font-size:1.9rem}
+}
+@media(max-width:995px){
+ .axis-tour .switches{display:none}
+ .axis-tour .gallery-foot{flex-direction:row;align-items:center;margin:6px 0 18px;gap:12px;padding-block:6px}
+ .axis-tour .compact-index{display:block;padding:9px 8px;border:var(--rule);border-radius:8px;background:#0b2221;min-width:0;max-width:50%;width:190px;min-height:44px;margin:0}
+ .axis-intro{font-size:.92rem}
+ .axis-end{margin-top:22px}
+}
+@media(max-width:850px){
+ .sites .switches button:first-child{grid-column:1 / -1}
+ .sites .switches button:first-child img{width:50px}
+ .axis-tour .info h2{font-size:clamp(1.85rem,7.3vw,2.5rem)}
+ .axis-tour .exhibit{gap:22px}
+ .axis-tour .info p{margin-top:12px}
+ .axis-end .links{width:100%;justify-content:space-between}
+ .axis-tour .media span{min-height:40px}
+}
+@media(max-width:600px){
+ #websites[data-case] .page-head{gap:8px}
+ #websites .axis-cta{padding-inline:11px;gap:6px;font-size:.87rem}
+ .axis-intro{font-size:.86rem;gap:4px}
+ .axis-intro a{gap:4px}
+ .axis-intro span{text-align:right}
+ .axis-tour .stepper{gap:8px}
+ .axis-tour .compact-index{width:47%}
+ .axis-end .links a{font-size:.94rem;gap:6px}
+}
+@media(max-width:388px){
+ #websites .axis-cta .icon{display:none}
+ #websites[data-case] h1{font-size:1.95rem}
+ .axis-intro span{max-width:50%}
+}
+@media(max-width:355px){
+ #websites[data-case] .heading{gap:5px}
+ #websites[data-case] .wayback{width:31px}
+ #websites[data-case] h1{font-size:1.72rem}
+ #websites .axis-cta{padding-inline:9px}
+}
