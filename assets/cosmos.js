@@ -1,6 +1,6 @@
-/* Live sky. A ray intersects a rotating planet, and samples a moving density
-   field in 3D. The foreground stars and the fine light filaments have their
-   own full-resolution pass. Gallery planets sample the local four-world atlas. */
+/* Adaptive 3D gas and starlight. The Home horizon and destination
+   details share one high-resolution canvas. The Websites gallery has
+   a separate rotating globe. */
 (() => {
 'use strict';
 const quad=`#version 300 es
@@ -25,8 +25,6 @@ vec2 space(){
   // Frame the light behind the emblem in both portrait and landscape.
   return (uv-vec2(mix(.722,.5,mobile),mix(.51,.728,mobile)))*vec2(aspect,1.)*mix(1.,1.68,mobile);
 }
-float solarX(){return .08+.087*sin(.125*time)+eye.x*.043;}
-float horizon(float x){return -.307+x*.136-x*x*.079+.018*sin(time*.159)+eye.y*.012;}
 `;
 const field=common+`
 uniform sampler3D volume;
@@ -84,13 +82,14 @@ vec3 destination(vec2 q){
     // Two hot winds collide in a band of ionized gas.
     float v=y+.053*sin(x*9.-.23*t)-x*.28+swirl*.51;
     vec3 gaslight=mix(vec3(1.,.42,.17),vec3(.20,.62,1.),smoothstep(-.19,.14,x+.21*gas));
-    sky+=gaslight*detail*(.74*fall(v*16.)+.33*fall(v*5.));
-    sky+=mix(aqua,amber,smoothstep(-.12,.15,strands))*max(0.,strands+gas)*fall(v*7.);
+    sky+=gaslight*detail*(.27*fall(v*16.)+.15*fall(v*5.));
+    sky+=mix(aqua,amber,smoothstep(-.12,.15,strands))*max(0.,strands+gas)*fall(v*7.)*.52;
   }else if(scene==3){
-    float lane=y+x*.37-.053*sin(3.*x+.23*t)+swirl*.18;
-    sky+=vec3(.42,.37,.75)*(.08+detail)*fall(lane*7.)*.61;
-    sky+=mix(aqua,gold,.65)*max(.0,.13+strands+.76*gas)*fall(lane*31.)*1.38;
-    sky+=vec3(.29,.45,.71)*max(0.,.11+swirl+strands*.6)*fall((lane+.23)*9.);
+    // The inclined spiral sits behind a diagonal sweep of icy debris.
+    float lane=y-.336*x+.058*sin(3.*x+.11*t)+swirl*.27;
+    sky+=vec3(.25,.37,.72)*(.07+detail)*fall(lane*9.)*.43;
+    sky+=mix(aqua,vec3(.53,.43,.77),.59)*max(.0,.07+strands+.68*gas)*fall((lane-.07)*21.)*.86;
+    sky+=vec3(.11,.31,.58)*max(0.,.12+swirl+strands*.61)*fall((lane+.23)*8.);
   }else if(scene==4){
     // Folded aurora. Direction and intensity vary separately with altitude.
     for(int n=0;n<3;n++){
@@ -132,37 +131,7 @@ void main(){
     vec2 st=(uv-focal)*vec2(aspect,1.)*mix(1.,1.87,mobile);
     color=vec4(destination(st),1.);return;
   }
-  vec2 q=space();
-  vec3 rgb=mist(q);
-  float h=q.y-horizon(q.x),sun=solarX(),dx=q.x-sun;
-  float flare=fall(5.2*dx);
-  // Spherical limb. At the tangent point the light path in air is longest.
-  float edge=exp(-abs(h)*58.);
-  vec3 air=mix(vec3(.073,.235,.22),gold,flare);
-  if(h<0.){
-    float radius=6.329;
-    vec3 normal=normalize(vec3(q.x-.86,radius+h,sqrt(max(0.,-h*(2.*radius+h)))));
-    float angle=time*.011;
-    vec3 pos=normal;
-    pos.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*pos.xz;
-    vec3 rock=pos*47.;
-    float mass=clouds(rock);
-    vec3 gas=pos*113.+vec3(-time*.31,1.9,time*.26);
-    float layer=clouds(gas+mass*2.);
-    float spec=fall(11.*dx+4.*(layer-.51))*exp(h*15.);
-    vec3 sea=vec3(.018,.081,.079);
-    vec3 land=mix(sea,vec3(.07,.121,.101),smoothstep(.47,.545,mass));
-    float illumination=pow(max(0.,1.-normal.z),5.);
-    float cloud=smoothstep(.402,.703,layer);
-    rgb=land*(.29+2.1*illumination)+cloud*mix(jade,gold,flare)*(.05+illumination*.43);
-    rgb+=gold*spec*(.37+1.7*cloud);
-    rgb+=gold*max(0.,noise3(rock*71.)-.77)*smoothstep(.51,.68,mass)*3.3;
-    rgb*=.4+.6*smoothstep(-1.16,-.27,q.x);
-  }
-  rgb+=air*(.18*exp(-16.*abs(h))+.38*edge);
-  rgb+=gold*(.62*fall(length(vec2(dx*17.,h*23.)))+flare*edge*.29);
-  rgb*=1.-mobile*.93*(1.-smoothstep(-.69,-.32,q.y));
-  color=vec4(rgb,1.);
+  color=vec4(mist(space()),1.);
 }`;
 const finish=common+`
 uniform sampler2D sky;
@@ -171,13 +140,9 @@ void main(){
   vec2 q=space();
   float t=time;
   vec3 rgb=texture(sky,uv).rgb;
-  float h=q.y-horizon(q.x),dx=q.x-solarX();
-  float intensity=fall(dx*4.8);
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
   rgb*=1.+grain*.052;
   if(scene!=0){color=vec4(rgb+grain/255.,1.);return;}
-  rgb+=mix(jade,gold,.42+intensity*.58)*(.12+.57*intensity)*fall(h/(.00065+pixel.y*.48));
-  rgb+=vec3(1.,.924,.696)*fall(length(vec2(dx*47.,h*123.)))*1.25;
   // Narrow caustics at the rim of a rolling wave sheet.
   float x=q.x;
   float height=.19*sin(2.62*x-.32*t)+.062*sin(4.7*x+.218*t)+.39*x+.09+eye.y*.032;
@@ -352,6 +317,7 @@ if(typeof document==='undefined'){
  return;
 }
 
+const skySource=document.currentScript.src;
 const html=document.documentElement,canvas=document.querySelector('#sky');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let worker,busy=false,request=0,last=0,ready=false,draw,resize=true,x=0,y=0;
@@ -385,7 +351,7 @@ function start(){
  ready=true;
  if(canvas.transferControlToOffscreen && window.Worker && location.protocol!=='file:'){
    try{
-     worker=new Worker('assets/cosmos.js');worker.onerror=fallback;
+     worker=new Worker(skySource);worker.onerror=fallback;
      worker.onmessage=e=>{
        if(!e.data){fallback();return}
        busy=false;html.classList.add('live-sky');
@@ -458,7 +424,7 @@ function planetRenderer(surface,image){
  };
 }
 const globe=document.querySelector('.world');
-const variants={atlas:1,marketing:1,tako:2,systems:2,tours:3};
+const variants={atlas:1,tako:2,tours:3};
 let initPlanet=false,paintPlanet,planetTime=0,planetLast=0,planetSize=0;
 function preparePlanet(){
  initPlanet=true;
@@ -476,7 +442,7 @@ function preparePlanet(){
  image.src='assets/space/worlds.webp';
 }
 function planetFrame(now){
- if(html.dataset.page!=='websites' && html.dataset.page!=='work-samples'){
+ if(html.dataset.page!=='websites'){
    planetLast=0;return;
  }
  if(!initPlanet)preparePlanet();
@@ -492,15 +458,33 @@ function planetFrame(now){
 // The primary light sits in the open space beside each page title.
 const settings={
   websites:[1,.687,.259,.801,191],
-  newsletters:[2,.649,.20,.787,186],
-  'work-samples':[3,.63,.231,.787,208],
+  newsletters:[2],
+  'work-samples':[3],
   services:[4,.712,.228,.81,175],
   about:[5,.598,.20,.612,148],
   certificates:[6,.637,.208,.763,194],
   contact:[7,.344,.252,.824,125]
 };
+// Measure at page changes, resize and font load only. At narrow widths
+// the CTA wraps to the second line and opens a different space beside it.
+let frame;
+function galleryFrame(scene){
+ const header=document.querySelector('#'+html.dataset.page+' .page-head');
+ const title=header.querySelector('.heading').getBoundingClientRect();
+ const button=header.querySelector('.btn').getBoundingClientRect();
+ const stacked=button.top>=title.bottom-1;
+ const start=stacked?button.right:title.right,end=stacked?title.right:button.left;
+ const span=Math.max(1,end-start);
+ const unit=Math.max(.28,Math.min(stacked ? .55 : 1.42,innerWidth/(stacked?865:1440),span/(scene===2?364:253)));
+ return {scene,unit,focus:[(start+span*.50)/innerWidth,(button.top+scrollY+button.height/2)/innerHeight]};
+}
 function camera(){
   const [id,x,y,px,py]=settings[html.dataset.page]||[0,.5,.5,.5,140];
+  if(id===2||id===3){
+    if(!frame||frame.scene!==id)frame=galleryFrame(id);
+    return frame;
+  }
+  frame=null;
   const phone=innerWidth<=850&&innerHeight>innerWidth*.9;
   return {scene:id,focus:phone?[px,py/innerHeight]:[x,Math.max(y,125/innerHeight)]};
 }
@@ -552,51 +536,171 @@ function worlds(t){
    halo(x,y,48,warm,.35);moon(x,y,[18,11,6][i],i?ice:warm);
  }
 }
-function sun(x,y,r,t,tone){
- halo(x,y,r*5.3,tone,.92);
- pen.save();pen.translate(x,y);
- const hot=pen.createRadialGradient(0,0,0,0,0,r*1.08);
- hot.addColorStop(0,'#fffff3');hot.addColorStop(.58,'#fffbe8');hot.addColorStop(.875,ink(tone,1));hot.addColorStop(.95,'#fffce9');hot.addColorStop(1,ink(tone,.26));
- pen.fillStyle=hot;pen.beginPath();pen.arc(0,0,r,0,tau);pen.fill();
- pen.rotate(t*.24);
- for(const [a,b,c] of motes.slice(0,140)){
-   const theta=a*tau,rr=r*(1+.047*Math.sin(theta*6-t*1.2));
-   const length=r*(.054+.23*c*c*(1+Math.sin(t*2+32*b)));
-   pen.strokeStyle=ink(tone,.26+.52*b);pen.lineWidth=.74;
-   pen.beginPath();pen.moveTo(Math.cos(theta)*rr,Math.sin(theta)*rr);
-   pen.quadraticCurveTo(Math.cos(theta+.06)*(rr+length),Math.sin(theta+.06)*(rr+length),Math.cos(theta+.124)*r,Math.sin(theta+.124)*r);pen.stroke();
+// Home uses the opening's orthographic map. Keep its edge at display
+// resolution even when a slower device reduces the resolution of the gas.
+const maps=new Map();
+function radiance(scene,src){
+ if(!maps.has(scene)){
+   const img=new Image();
+   img.decoding='async';
+   img.onload=()=>{
+     if(!document.hidden && camera().scene===scene)paintLight(performance.now(),true);
+   };
+   maps.set(scene,img);img.src=src;
+ }
+ const img=maps.get(scene);
+ return img.complete&&img.naturalWidth?img:null;
+}
+function sunrise(t,w,h,phone){
+ const map=radiance(0,'assets/space/horizon.webp');
+ const d=Math.min(w,h),size=Math.max(w*(phone?1.21:1.48),h*.59),r=.88*size;
+ const cx=w*(phone?.50:.68);
+ const rise=Math.sin(t*.115);
+ const edge=h*(phone?.435:.754)+d*.009*rise;
+ const tilt=(phone?.078:.046)*Math.sin(.092*t-.43);
+ const dx=w*((phone?-.056:.159)+(phone?.025:.021)*Math.sin(t*.067));
+ const sy=edge+r-Math.sqrt(r*r-dx*dx)-d*(.006+.005*Math.sin(t*.22));
+ const sx=cx+dx;
+ pen.save();pen.translate(cx,edge+r);
+ pen.beginPath();pen.arc(0,0,r,0,tau);
+ pen.save();pen.clip();
+ pen.fillStyle='#02090b';pen.fillRect(-cx,-r,w,h);
+ pen.rotate(tilt);
+ if(map)pen.drawImage(map,-size*.5,-r,size,size*.375);
+ pen.restore();
+ // The atmosphere straddles the limb, with a narrow line of sunlight
+ // travelling along the same curve as the visible night side.
+ const scale=d*.11,air=pen.createRadialGradient(0,0,r-scale,0,0,r+scale);
+ for(const [at,c] of [[0,'#12373e00'],[.44,'#34798044'],[.49,'#99dacc9c'],[.5,'#bcf6eaed'],[.53,'#66b4b685'],[.67,'#397d822a'],[1,'#25465900']])air.addColorStop(at,c);
+ pen.globalCompositeOperation='lighter';
+ pen.fillStyle=air;
+ pen.fillRect(-cx,-r-scale,w,h-edge+scale);
+ pen.lineWidth=Math.max(.75,d*.0015);pen.strokeStyle='#b0efed';pen.stroke();
+ const light=pen.createLinearGradient(dx-.38*d,0,dx+.38*d,0);
+ for(const [at,c] of [[0,'#f3a35b00'],[.32,'#ffbd7199'],[.5,'#fffedf'],[.68,'#ffbd7199'],[1,'#f3a35b00']])light.addColorStop(at,c);
+ pen.strokeStyle=light;
+ for(const [line,a] of [[.029,.095],[.011,.21],[.004,.56],[.0016,.97]]){
+   pen.globalAlpha=a;pen.lineWidth=Math.max(.8,d*line);pen.stroke();
  }
  pen.restore();
- pen.save();pen.translate(x,y);pen.scale(1,.018);halo(0,0,5*r,tone,.78);pen.restore();
+ // Atmospheric scatter and a slim anamorphic streak follow the moving key.
+ pen.save();pen.translate(sx,sy);pen.globalCompositeOperation='lighter';
+ const glow=(rw,rh,tone,power)=>{
+   pen.save();pen.scale(1,rh/rw);halo(0,0,d*rw,tone,power);pen.restore();
+ };
+ glow(.37,.249,'255,155,61',.69);
+ glow(.15,.123,'255,188,73',.91+.08*Math.sin(t*.73));
+ glow(.46,.014,warm,.87);
+ glow(.51,.0026,'255,231,179',.91);
+ glow(.061,.045,'255,221,144',1);
+ glow(.023,.020,'255,252,228',1);
+ pen.restore();
+}
+// The luminous stars revolve about their common centre. Rotate the
+// photospheres separately from the outer atmosphere and heated gas.
+function sun(atlas,x,y,r,t,blue){
+ const tone=blue?ice:'255,158,60';
+ pen.save();pen.translate(x,y);
+ halo(0,0,r*5.1,tone,.19);
+ if(atlas){
+   const n=atlas.naturalHeight;
+   pen.save();pen.rotate(.084*t);pen.globalAlpha=.91;
+   pen.drawImage(atlas,blue?n:0,0,n,n,-4*r,-4*r,8*r,8*r);
+   pen.restore();
+   pen.save();pen.rotate(-.13*t);
+   pen.globalAlpha=.48+.14*Math.sin(t*.76);
+   pen.beginPath();pen.arc(0,0,r*.99,0,tau,true);pen.arc(0,0,r*4,0,tau);pen.clip('evenodd');
+   pen.drawImage(atlas,blue?n:0,0,n,n,-4*r,-4*r,8*r,8*r);
+   pen.restore();
+ }else halo(0,0,r*1.4,tone,.97);
+ pen.scale(1,.016);halo(0,0,6*r,tone,.64);pen.restore();
 }
 function binary(t){
- pen.rotate(-.249);
- const phase=.22*t+.18;
- for(const [r,d] of [[147,41],[202,58],[246,74]])trace(0,0,r,d,0,ice,.22,.91);
- for(const [a,b,c] of motes.slice(0,230)){
-   const theta=a*tau+t*(.15+b*.04);
-   const r=100+143*b;
-   const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.288+10*(c-.5);
-   pen.fillStyle=ink(c>.4?ice:warm,.35+.48*c);pen.fillRect(x,y,c*1.8+.65,c*1.8+.65);
+ const atlas=radiance(2,'assets/space/binary.webp');
+ const phase=.116*t+.16,dx=112*Math.cos(phase),dy=57*Math.sin(phase);
+ pen.rotate(-.21+.036*Math.sin(.072*t));
+ pen.globalCompositeOperation='lighter';
+ // Two streams of fine dust shear around the binary rather than following
+ // a wireframe orbit. Keep the interior clear for the stellar surfaces.
+ for(const [a,b,c,d] of motes){
+   const r=158+118*b+25*Math.sin(a*19+t*.3);
+   const theta=a*tau+t*.18*(158/r)**1.5;
+   const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.31+21*(c+d-1);
+   const s=.44+1.28*d*d;
+   pen.fillStyle=ink(x<0?warm:ice,.13+.49*d*d);
+   pen.fillRect(x,y,s,s);
  }
- const u=Math.cos(phase),v=Math.sin(phase);
- pen.rotate(.249);
- const dx=u*.969+v*.084,dy=v*.333-u*.246;
- sun(-79*dx,-79*dy,27+1.4*Math.sin(t*1.47),t,warm);
- sun(118*dx,118*dy,17+.86*Math.cos(t*1.93),-t,ice);
+ pen.save();
+ pen.rotate(Math.atan2(dy,dx));
+ const distance=Math.hypot(dx,dy);
+ pen.scale(distance/112,1);
+ for(let i=0;i<34;i++){
+   const sway=16+7*Math.sin(i*.72+t*.49)+6*Math.cos(i*1.8);
+   const flow=pen.createLinearGradient(-82,0,134,0);
+   flow.addColorStop(0,ink(warm,.043));flow.addColorStop(.47,ink('242,173,124',.013));
+   flow.addColorStop(1,ink(ice,.031));
+   pen.strokeStyle=flow;pen.lineWidth=.7+i%5;
+   pen.beginPath();pen.moveTo(-85,-i*.82);pen.bezierCurveTo(-12,-sway*2.2,30,sway*2,134,i*.54);pen.stroke();
+ }
+ pen.restore();
+ sun(atlas,-dx*.77,-dy*.77,38+1.1*Math.sin(phase),t,false);
+ sun(atlas,dx*1.23,dy*1.23,23-1.1*Math.sin(phase),-t,true);
+}
+function spiral(t){
+ const disk=radiance(3,'assets/space/spiral.webp');
+ pen.save();
+ pen.globalCompositeOperation='lighter';
+ pen.rotate(-.325+.032*Math.sin(t*.11));
+ const pitch=.31+.034*Math.sin(t*.118);
+ const angle=.027*t+.66;
+ const radius=415;
+ pen.save();pen.scale(1,pitch);pen.rotate(angle);
+ if(disk)pen.drawImage(disk,-radius,-radius,radius*2,radius*2);
+ pen.restore();
+ halo(0,0,89,warm,.55);
+ // Young clusters have differential rotation and a small height above
+ // the equatorial plane. Edge-on projection keeps the dust lanes distinct.
+ for(const [a,b,c,d] of motes){
+   const r=.066+b*.82;
+   const az=angle+2.85*Math.log(.055+r)+(a>.5?Math.PI:0)+(c-.5)*.83+t*.014*(.45/r-1);
+   const x=radius*r*Math.cos(az),y=radius*r*Math.sin(az)*pitch+(a+d-1)*13;
+   const s=.4+1.9*d*d;
+   pen.fillStyle=ink(d>.54?ice:warm,(1-r)*(.25+.62*d));pen.fillRect(x,y,s,s);
+ }
+ pen.restore();
+}
+// Irregular silhouettes tumble through a fixed key light. Shade each
+// triangular facet against the light instead of rotating a flat highlight.
+const rocks=Array.from({length:9},()=>Array.from({length:9},(_,i)=>{
+ const a=tau*(i+.35*random())/9;
+ return [Math.cos(a)*(.73+.48*random()),Math.sin(a)*(.52+.42*random()),random()];
+}));
+function asteroid(x,y,r,angle,shape,alpha){
+ pen.save();pen.translate(x,y);pen.rotate(angle);pen.scale(r,r);
+ pen.beginPath();pen.moveTo(shape[0][0],shape[0][1]);
+ for(const [a,b] of shape)pen.lineTo(a,b);
+ pen.closePath();pen.fillStyle='#09131e';pen.fill();
+ for(let i=0;i<shape.length;i++){
+   const [a,b,v]=shape[i],[c,d]=shape[(i+1)%shape.length];
+   const light=Math.max(0,Math.cos(Math.atan2(b+d,a+c)+angle+2.08));
+   pen.fillStyle=ink(v<.42?ice:warm,alpha*(.05+(.42+v*.55)*light*light));
+   pen.beginPath();pen.moveTo(-.18,.09);pen.lineTo(a,b);pen.lineTo(c,d);pen.fill();
+ }
+ pen.restore();
 }
 function meteors(t){
- pen.rotate(.322);
+ spiral(t);
+ pen.translate(0,29);pen.rotate(.322);
  for(const [a,b,c,d] of motes){
    const phase=(a+t*(.014+.03*b))%1;
    const x=(phase-.5)*1120,y=(c+d-1)*(66+b*90)+x*x*.00023;
-   const r=.68+Math.pow(b,9)*6.2;
-   const alpha=.24+.63*d;
-   pen.fillStyle=ink(c>.43?warm:ice,alpha);
-   if(r<2.1){pen.fillRect(x,y,r,r);continue}
-   pen.save();pen.translate(x,y);pen.rotate(c*10+t*(b-.5)*.84);
-   pen.beginPath();pen.moveTo(-r,0);pen.lineTo(-r*.41,-r*.59);pen.lineTo(r*.83,-r*.38);pen.lineTo(r,r*.5);pen.lineTo(0,r*.73);pen.fill();
-   pen.fillStyle='#142029';pen.beginPath();pen.moveTo(-r,.12*r);pen.lineTo(r*.44,-.28*r);pen.lineTo(r,.6*r);pen.lineTo(.1*r,.83*r);pen.fill();pen.restore();
+   const r=.74+Math.pow(b,11)*9.8;
+   const alpha=.45+.52*d;
+   if(r<2.4){
+     pen.fillStyle=ink(c>.43?warm:ice,alpha*.83);
+     pen.fillRect(x,y,r,r);continue;
+   }
+   asteroid(x,y,r,c*10+t*(b-.5)*.84,rocks[Math.floor(c*rocks.length)],alpha);
  }
  for(let i=0;i<3;i++){
    const x=((.44+i*.27+t*(.103+.032*i))%1-.5)*1460,y=i*69-84;
@@ -680,29 +784,31 @@ function eclipse(t){
 }
 const scenes=[null,worlds,binary,meteors,aurora,nursery,constellation,eclipse];
 function paintLight(now,force=false){
- const {scene,focus}=camera();
- if(!pen)return;
+ const {scene,focus,unit:fit}=camera();
+ if(!pen||!html.dataset.page||html.dataset.page==='galaxies')return;
  const sw=innerWidth,sh=innerHeight;
- if(!scene){
-   lights.hidden=true;sceneId=0;stamped=0;return;
- }
  const first=scene!==sceneId||viewW!==sw||viewH!==sh;
  if(!first&&!force&&now-stamped<39)return;
  if(!first&&stamped&&!force)sceneClock+=Math.min(95,now-stamped)*.001;
  stamped=now;
  const phone=sw<=850&&sh>sw*.9;
- const unit=phone?Math.min(.68,sw/(scene===7?1030:900)):Math.min(sw/1440,1.53,sh/720);
- const w=Math.min(sw,Math.ceil(1240*unit)),h=Math.ceil(470*unit);
+ const unit=fit||(phone?Math.min(.68,sw/(scene===7?1030:900)):Math.min(sw/1440,1.53,sh/720));
+ const w=scene?Math.min(sw,Math.ceil(1240*unit)):sw;
+ const h=scene?Math.ceil(470*unit):Math.ceil(sh*(phone?.72:.54));
  const cx=sw*focus[0],cy=sh*focus[1];
- const left=Math.max(0,Math.min(sw-w,cx-.5*w)),top=cy-.5*h;
- const ratio=Math.min(devicePixelRatio,2,Math.sqrt(900000/(w*h)));
+ const left=Math.max(0,Math.min(sw-w,cx-.5*w)),top=scene?cy-.5*h:phone?0:sh-h;
+ const ratio=Math.min(devicePixelRatio,2,Math.sqrt((scene?900000:3750000)/(w*h)));
  if(first){
    viewW=sw;viewH=sh;sceneId=scene;
-   lights.hidden=false;
+   lights.style.setProperty('--focus-x',(cx-left)+'px');
    lights.width=Math.round(w*ratio);lights.height=Math.round(h*ratio);
    Object.assign(lights.style,{width:w+'px',height:h+'px',left:left+'px',top:top+'px'});
  }
  pen.resetTransform();pen.clearRect(0,0,lights.width,lights.height);
+ if(!scene){
+   pen.setTransform(ratio,0,0,ratio,0,-top*ratio);
+   sunrise(sceneClock,sw,sh,phone);return;
+ }
  pen.setTransform(ratio*unit,0,0,ratio*unit,(cx-left)*ratio,(cy-top)*ratio);
  pen.save();scenes[scene](sceneClock);pen.restore();
 }
@@ -733,9 +839,19 @@ new MutationObserver(()=>{
 }).observe(html,{attributes:true,attributeFilter:['data-world','data-page']});
 new MutationObserver(wake).observe(html,{attributes:true,attributeFilter:['class']});
 new MutationObserver(wake).observe(document.querySelector('#viewer'),{attributes:true,attributeFilter:['open']});
-addEventListener('resize',()=>{resize=true;paintLight(performance.now(),true);wake()});
+function reframe(){
+  frame=null;viewW=0;
+  if(!document.hidden)paintLight(performance.now(),true);
+  wake();
+}
+addEventListener('resize',()=>{resize=true;reframe()});
+document.fonts.ready.then(()=>{if(frame)reframe()});
 addEventListener('pointermove',e=>{x=e.clientX/innerWidth-.5;y=.5-e.clientY/innerHeight},{passive:true});
-document.addEventListener('visibilitychange',()=>{globe.classList.toggle('sleeping',document.hidden);wake()});
+document.addEventListener('visibilitychange',()=>{
+  globe.classList.toggle('sleeping',document.hidden);
+  if(!document.hidden)paintLight(performance.now(),true);
+  wake();
+});
 reduce.addEventListener('change',wake);
 const room=document.querySelector('.cosmos');
 function shadeText(){room.classList.toggle('reading',scrollY>35)}

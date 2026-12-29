@@ -193,11 +193,9 @@ body{background:#031111;isolation:isolate}
 .dust{z-index:1}
 .world{z-index:2}
 .live-sky .dust{background:radial-gradient(80% 70% at 78% 18%,var(--tint,#09373366),transparent),linear-gradient(#03101033,#0211105a 43%,#010909bf)}
-.live-sky[data-page=home] .dust{background:linear-gradient(0deg,#010c0df2,transparent 19%),linear-gradient(90deg,#020d10dc,#02131377 38%,transparent 70%)}
+
 [data-page=about] .dust,[data-page=certificates] .dust{background:linear-gradient(117deg,#03171622,#0413139c 55%,#021012e8)}
-@media(max-width:850px){
- .live-sky[data-page=home] .dust{background:linear-gradient(0deg,#020d0efa 10%,#021012e8 43%,transparent 62%)}
-}
+
 @keyframes planet-shift{to{transform:scale(1.035) translate(-1%,.6%)}}
 html.paused :is(.cosmos,main,.mast) *{animation-play-state:paused!important}
 .mast{background:linear-gradient(#031111fa,#031111ee)}
@@ -278,15 +276,13 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  .world.spinning canvas{display:none}
  .world.spinning:before{display:block}
 }
-[data-page=websites] .world,[data-page=work-samples] .world{display:block}
-[data-page=work-samples] .world{left:49%;opacity:.72;animation-delay:-6s;animation-duration:25s}
+[data-page=websites] .world{display:block}
 
 @media(max-width:850px){
- .world,[data-page=work-samples] .world{width:clamp(200px,54vw,340px);left:58%;top:calc(var(--bar) + 9px);opacity:.6;mask-image:linear-gradient(#000 10%,transparent 77%);transform:rotate(-7deg)}
+ .world{width:clamp(200px,54vw,340px);left:58%;top:calc(var(--bar) + 9px);opacity:.6;mask-image:linear-gradient(#000 10%,transparent 77%);transform:rotate(-7deg)}
 }
 @media(max-width:500px){
- .world,[data-page=work-samples] .world{top:calc(var(--bar) + 40px);left:58%;width:min(45vw,188px);opacity:.58}
- [data-page=work-samples] .world{top:calc(var(--bar) + 61px);left:60%;width:min(42vw,178px);mask-image:linear-gradient(#000 15%,transparent 64%)}
+ .world{top:calc(var(--bar) + 40px);left:58%;width:min(45vw,188px);opacity:.58}
 }
 /* Galleries */
 .showcase{position:relative}
@@ -928,6 +924,26 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
 /* Each scene keeps its brightest point in the space between the heading
    and the content. The soft mask wraps the moving dust, never the UI. */
 .celestial{position:absolute;pointer-events:none;mask-image:radial-gradient(ellipse 57% 58%,black 43%,transparent 99%)}
+/* The fallback for these three scenes contains sky only. The lit foreground
+   stays at device resolution in both WebGL and canvas-only browsers. */
+html.js:is(:not([data-page]),[data-page=home],[data-page=newsletters],[data-page=work-samples]) .cosmos .horizon{
+  background:url(space/first-light.webp) 67% center/cover no-repeat;height:auto;mask-image:none;opacity:.65
+}
+html[data-page=home] .celestial{mask-image:none}
+html:is([data-page=newsletters],[data-page=work-samples]) .celestial{mix-blend-mode:screen}
+html[data-page=home] .cosmos .dust{
+  background:linear-gradient(0deg,#020b0ded,transparent 16%),linear-gradient(90deg,#021011da,#02111366 35%,transparent 68%)
+}
+@media(max-width:850px) and (max-aspect-ratio:10/9){
+  html[data-page=home] .cosmos .dust{background:linear-gradient(#02101300 45%,#031215a1 53%,#021011f5 66%,#011011)}
+}
+@media(max-width:850px){
+  :is(#newsletters,#work-samples) .page-head .heading{flex-basis:100%}
+  html:is([data-page=newsletters],[data-page=work-samples]) .celestial{
+    z-index:2;
+    mask-image:radial-gradient(ellipse 59% 49% at var(--focus-x) 50%,#000 43%,transparent 98%)
+  }
+}
 .live-sky:not([data-page=home]) #sky{opacity:.86}
 html[data-page]:not([data-page=home]) .dust{
   background:linear-gradient(90deg,#031415d4 0%,#01131394 31%,transparent 52%,#020d0e30),
