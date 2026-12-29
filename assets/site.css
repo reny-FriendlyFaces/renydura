@@ -762,6 +762,48 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
  0%,56%{opacity:0;transform:scale(1.18);animation-timing-function:cubic-bezier(.16,.7,.26,1)}
  100%{opacity:1;transform:none}
 }
+/* Direct travel. Separate the outgoing copy from the sky, draw its moving
+   subject once, then let the incoming sky settle ahead of its copy. */
+html[data-launch] .celestial{view-transition-name:lens}
+html[data-launch=websites] .world{view-transition-name:planet}
+::view-transition-old(planet){display:none}
+[data-effect=crossing]:not([data-launch]) .page:not([hidden]){view-transition-name:approach}
+::view-transition-group(approach){animation:none;z-index:2}
+::view-transition-new(approach){
+ mix-blend-mode:normal;transform-origin:var(--approach);
+ animation:resolve-page var(--duration) linear both
+}
+[data-effect=crossing]::view-transition{background:#020b0e}
+[data-effect=crossing]::view-transition-group(retreat){z-index:7}
+[data-effect=crossing]::view-transition-old(retreat){animation-name:clear-deck}
+[data-effect=crossing]::view-transition-old(root){animation-name:leave-sky}
+[data-effect=crossing]::view-transition-new(root){animation-name:enter-sky}
+[data-effect=crossing]::view-transition-new(bar){animation:pass-light var(--duration) linear both}
+[data-effect=crossing]::view-transition-group(flight){mix-blend-mode:var(--sky-blend)}
+[data-effect=crossing]::view-transition-new(flight){animation:fly-past var(--duration) linear both}
+@keyframes clear-deck{
+ 0%{opacity:1;transform:none;animation-timing-function:ease-in}
+ 21%,100%{opacity:0;transform:scale(1.12)}
+}
+@keyframes leave-sky{
+ 0%{opacity:1;transform:none;animation-timing-function:ease-in}
+ 55%,100%{opacity:0;transform:scale(1.82)}
+}
+@keyframes fly-past{
+ 0%{opacity:.78}
+ 17%,44%{opacity:1}
+ 69%,100%{opacity:0}
+}
+@keyframes pass-light{0%,100%{opacity:1}22%,59%{opacity:0}}
+@keyframes enter-sky{
+ 0%,43%{opacity:0;transform:translate(var(--bank-x),var(--bank-y)) scale(2.1);animation-timing-function:cubic-bezier(.2,.58,.24,1)}
+ 75%{opacity:1;transform:translate(0,0) scale(1.036);animation-timing-function:ease-out}
+ 100%{opacity:1;transform:none}
+}
+@keyframes resolve-page{
+ 0%,59%{opacity:0;transform:translateY(13px) scale(1.064);animation-timing-function:cubic-bezier(.13,.63,.26,1)}
+ 100%{opacity:1;transform:none}
+}
 /* The Contact lens leaves its original canvas before the camera dives.
    Only the live flight layer draws it between these two pages. */
 html[data-page=contact][data-effect=horizon] .celestial{view-transition-name:lens}

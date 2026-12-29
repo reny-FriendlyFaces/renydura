@@ -168,8 +168,12 @@ function spark(x,y,r,alpha){
  }
  g.restore();
 }
-function dive(p,start,end,pose,w,h){
+function dive(p,start,end,pose,w,h,home=true){
  const diagonal=Math.hypot(w,h),size=Math.min(w,h);
+ if(!home&&p>=.54){
+   // Hold the dark side until the next sky has cleared the disk.
+   g.fillStyle='#010307';g.fillRect(0,0,w,h);return;
+ }
  if(p<.575){
    const {x,y,r,time,bank}=pose;
    const steer=ramp(p/.426),fall=clamp(p/.56);
@@ -183,7 +187,7 @@ function dive(p,start,end,pose,w,h){
    g.save();g.translate(cx,cy);
    gas(g,radius,time+1.2*p+1.65*fall**3,roll);g.restore();
    const pull=ramp(p/.24);
-   if(pull<1){
+   if(home&&pull<1){
      const sx=start[0]+(cx-radius-start[0])*pull,sy=start[1]+(cy-.18*radius-start[1])*pull;
      spark(sx,sy-.071*size*Math.sin(Math.PI*pull),size*(.05+.09*pull),1-ramp((p-.14)/.10));
    }
@@ -204,7 +208,7 @@ function dive(p,start,end,pose,w,h){
    g.restore();
    g.save();g.fillStyle='#010307';g.globalAlpha=ramp((p-.422)/.117);g.fillRect(0,0,w,h);g.restore();
  }
- if(p>.54){
+ if(home&&p>.54){
    const [x,y]=end;
    const u=clamp((p-.59)/.39),s=1-(1-u)**2;
    const distance=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
@@ -267,9 +271,12 @@ function animate(effect,start,end,duration,pose){
    if(id!==ticket)return;
    const p=clamp((timeline?.currentTime??(now-origin))/duration);
    g.globalAlpha=1;g.clearRect(0,0,w,h);
-   if(p>.949)return;
+   if(p>(effect==='crossing'?.69:.949))return;
    const [x,y]=start;
-   if(effect==='horizon'&&pose){
+   if(effect==='crossing'&&pose){
+     if(pose.lens)dive(p,start,end,pose.lens,w,h,false);
+     else pose.paint(g,p,w,h);
+   }else if(effect==='horizon'&&pose){
      dive(p,start,end,pose,w,h);
    }else if(effect==='passage'||effect==='outbound'){
      const reverse=effect==='outbound';

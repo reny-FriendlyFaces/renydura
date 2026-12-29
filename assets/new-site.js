@@ -839,7 +839,7 @@ reduce.addEventListener('change',()=>{
 
 // The only source of coordinates is the current rendered link. On the way
 // home the orbit is held still until the matching star is in view again.
-let moving,fromPoint,portalTrip=false,version=0;
+let moving,fromPoint,portalTrip=false,version=0,retreating;
 function anchor(node){
  const b=node?.getBoundingClientRect();
  if(b?.width && b.bottom>0 && b.top<innerHeight){
@@ -852,6 +852,8 @@ const jewelFor=page=>page==='galaxies'?$('.portal .tunnel'):jewels.find(a=>a.has
 function transition(route,change){
  const token=++version;
  moving?.skipTransition();
+ retreating?.style.removeProperty('view-transition-name');
+ delete html.dataset.launch;
  const previous=current;
  const origin=fromPoint||(previous==='galaxies'?$('.exit-orbit .tunnel'):previous==='home'?jewelFor(route):$('.wayback',document.getElementById(previous)));
  const departure=anchor(origin);
@@ -864,15 +866,26 @@ function transition(route,change){
    $('#main').animate?.([{opacity:0},{opacity:1}],{duration:740,easing:'ease-out'});
    return;
  }
- const pose=previous==='contact'&&route==='home'&&!quiet?window.flight.hole:null;
- const effect=quiet?'fade':pose?'horizon':via?(leaving?'outbound':'passage'):previous==='home'?'depart':'return';
+ // Save the moving background before the new route replaces its canvas.
+ // Only Home can use an orbiting navigation star as the landing point.
+ const direct=!via&&previous!=='home'&&route!=='home';
+ const scene=direct&&!quiet?window.scenery?.capture():null;
+ const lens=previous==='contact'&&route==='home'&&!quiet?window.flight.hole:null;
+ const pose=scene||lens;
+ const effect=quiet?'fade':scene?'crossing':lens?'horizon':via?(leaving?'outbound':'passage'):
+   previous==='home'?'depart':direct?'fade':'return';
  let arrival=departure;
- const duration=quiet?740:pose?1200:via?1180:1000;
+ const duration=effect==='fade'?740:scene?scene.duration:lens?1200:via?1180:1000;
  html.style.setProperty('--duration',duration+'ms');
  html.style.setProperty('--origin',departure.map(n=>n+'px').join(' '));
  html.dataset.effect=effect;
- if(!quiet)window.flight.begin();
+ if(scene){
+   html.dataset.launch=previous;
+   html.style.setProperty('--sky-blend',scene.blend?'screen':'normal');
+ }
+ if(effect!=='fade')window.flight.begin();
  const retiring=(effect==='return'||pose)?document.getElementById(previous):null;
+ retreating=retiring;
  if(retiring){
    const bounds=retiring.getBoundingClientRect();
    const [x,y]=pose?[pose.x,pose.y]:departure;
@@ -881,13 +894,23 @@ function transition(route,change){
    retiring.style.viewTransitionName='retreat';
  }
  const motion=document.startViewTransition(()=>{
-   retiring?.style.removeProperty('view-transition-name');
    if(token!==version)return;
+   retiring?.style.removeProperty('view-transition-name');
+   delete html.dataset.launch;
    change();
    if(route==='home')arrival=anchor(jewelFor(previous));
-   else if(effect==='return')arrival=anchor($('.wayback',document.getElementById(route)));
+   else if(scene){
+     arrival=window.scenery.focus();
+     const [x,y]=arrival;
+     // Pan the new sky out of the flight path without exposing a viewport edge.
+     const shift=(v,length)=>Math.sign(length*.5-v)*Math.min(Math.abs(length*.5-v),.82*Math.min(v,length-v));
+     html.style.setProperty('--bank-x',shift(x,innerWidth)+'px');
+     html.style.setProperty('--bank-y',shift(y,innerHeight)+'px');
+     const box=document.getElementById(route).getBoundingClientRect();
+     html.style.setProperty('--approach',(x-box.left)+'px '+(y-box.top)+'px');
+   }
    else if(via)arrival=leaving?anchor($('.wayback',document.getElementById(route))):[innerWidth*.5,innerHeight*.49];
-   if(pose){
+   if(lens){
      const [x,y]=arrival;
      html.style.setProperty('--reach',Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+'px');
    }
@@ -895,13 +918,14 @@ function transition(route,change){
  });
  moving=motion;
  motion.ready.then(()=>{
-   if(!quiet && token===version)window.flight.animate(effect,departure,arrival,duration,pose);
+   if(effect!=='fade' && token===version)window.flight.animate(effect,departure,arrival,duration,pose);
  },()=>{});
  const cleanup=()=>{
-   retiring?.style.removeProperty('view-transition-name');
    if(motion!==moving)return;
+   retiring?.style.removeProperty('view-transition-name');
+   delete html.dataset.launch;
    window.flight.clear();
-   delete html.dataset.effect;moving=null;wake();
+   delete html.dataset.effect;moving=null;retreating=null;wake();
  };
  motion.finished.then(cleanup,cleanup);
 }
