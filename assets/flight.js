@@ -13,7 +13,15 @@ const strands=Array.from({length:112},(_,i)=>({
 function passage(ctx,r,t,small=false){
  // Project points on a tapered, banked tube through a travelling pinhole.
  // No texture edges, billboards or source-frame copies are drawn.
- const n=small?33:86;
+ const n=small?30:compact?52:74;
+ // Sample the same helical curve at shared depths. The bend and bank are
+ // independent of strand number, so calculate them once for a whole frame.
+ const steps=small?39:compact?56:78;
+ const slices=[];
+ for(let k=0;k<=steps;k++){
+   const u=k/steps,z=.75+u*u*6.7;
+   slices.push({z,dx:.265*u*Math.sin(u*4.2+t*1.43),dy:.18*u*Math.cos(t*1.27+z*.4)});
+ }
  ctx.save();
  ctx.globalCompositeOperation='source-over';
  const body=ctx.createRadialGradient(0,0,0,0,0,r*1.45);
@@ -22,35 +30,35 @@ function passage(ctx,r,t,small=false){
  body.addColorStop(1,'#0a1a1800');
  ctx.fillStyle=body;ctx.fillRect(-1.5*r,-1.5*r,3*r,3*r);
  ctx.globalCompositeOperation='lighter';
+ // Two reusable ramps eliminate hundreds of gradient stops per frame.
+ const ramps=['255,190,111','118,225,217'].map(light=>{
+   const gradient=ctx.createRadialGradient(0,0,.06*r,0,0,1.37*r);
+   for(const [k,b] of [[0,0],[.085,.15],[.15,.94],[.28,.48],[.55,.24],[1,0]])gradient.addColorStop(k,'rgba('+light+','+b+')');
+   return gradient;
+ });
+ const opacity=ctx.globalAlpha;
  for(let i=0;i<n;i++){
    const s=strands[i],offset=s.angle+t*s.speed;
    ctx.beginPath();
-   const steps=small?48:94;
    let cx,cy;
    for(let k=0;k<=steps;k++){
-     const u=k/steps;
-     const z=.75+u*u*6.7;
+     const {z,dx,dy}=slices[k];
      const theta=offset+z*s.pitch+.125*Math.sin(z*2.+s.phase-t);
      const a=s.radius*(1+.042*Math.cos(t*3.+z*3.8+s.phase));
      const x=a*Math.cos(theta),y=a*Math.sin(theta);
      const depth=z+.149*y;
      const perspective=r/depth;
-     const bend=Math.sin(u*4.2+t*1.43);
-     cx=perspective*(x+.265*u*bend);
-     cy=perspective*(y*.84-.24*x+.18*u*Math.cos(t*1.27+z*.4));
+     cx=perspective*(x+dx);
+     cy=perspective*(y*.84-.24*x+dy);
      if(k===0)ctx.moveTo(cx,cy);else ctx.lineTo(cx,cy);
    }
    const warmth= Math.sin(offset*.9+.2*t)>.05;
-   const light=warmth?'255,190,111':'118,225,217';
-   const gradient=ctx.createRadialGradient(0,0,.06*r,0,0,1.37*r);
-   const bright=(small?.83:.47)*s.weight;
-   for(const [k,b] of [[0,0],[.085,.15],[.15,.94],[.28,.48],[.55,.24],[1,0]]){
-     gradient.addColorStop(k,'rgba('+light+','+clamp(b*bright)+')');
-   }
-   ctx.strokeStyle=gradient;
+   ctx.strokeStyle=ramps[warmth?0:1];
+   ctx.globalAlpha=opacity*clamp((small?.87:.47*86/n)*s.weight);
    ctx.lineWidth=Math.max(.65,r*(small?.016:.0033))*s.weight;
    ctx.stroke();
  }
+ ctx.globalAlpha=opacity;
  // Dust moves along the depth axis. Each particle fades before wrapping.
  if(!small)for(let i=0;i<strands.length;i++){
    const s=strands[i],z=(i*.073+t*.58*s.speed)%1,dist=r*.31/(1.16-z),a=s.angle-z*.72;
@@ -75,7 +83,8 @@ function wave(x,y,r,alpha){
  const w=Math.min(25,r*.21);
  const rim=g.createRadialGradient(x,y,r-w,x,y,r+w);
  for(const [k,c] of [[0,'#6bdcc900'],[.33,'#94dcc818'],[.44,'#cceede31'],[.49,'#fff6d4e0'],[.515,'#ebcb9685'],[.62,'#c48e572d'],[1,'#dcb98f00']])rim.addColorStop(k,c);
- g.globalAlpha=alpha;g.fillStyle=rim;g.fillRect(x-r-w,y-r-w,2*r+2*w,2*r+2*w);
+ g.globalAlpha=alpha;g.strokeStyle=rim;g.lineWidth=2*w;
+ g.beginPath();g.arc(x,y,r,0,tau);g.stroke();
 }
 // The Contact sky and its departure use a single camera. Save the last
 // displayed pose so a click never resets the disk's phase or framing.
@@ -124,13 +133,14 @@ function gas(ctx,r,time,bank){
    ctx.strokeStyle='#ffdaa6';ctx.lineWidth=r*.021;ctx.stroke();
  }
  ctx.globalCompositeOperation='lighter';
+ const maxX=innerWidth*1.3,maxY=innerHeight*1.5;
  tracks.forEach(({path,speed},i)=>{
    for(let j=0;j<4;j++){
      const s=strands[(i*4+j)%strands.length];
      const p=(time*speed+s.phase+1.57*j)*256/tau;
      const start=Math.floor(p),f=p-start;
      const [x,y]=path[start&255];
-     if(Math.abs(x*r)>innerWidth*1.3||Math.abs(y*r)>innerHeight*1.5)continue;
+     if(Math.abs(x*r)>maxX||Math.abs(y*r)>maxY)continue;
      const energy=(.62+.31*Math.sin(s.phase*5+time*1.9))*(1-i/31);
      ctx.lineWidth=Math.max(.43,r*(.002+.004*s.weight));
      ctx.strokeStyle=i%6?'#ffd293':'#cef3eb';
@@ -147,11 +157,17 @@ function gas(ctx,r,time,bank){
  });
  ctx.restore();
 }
-function contactSky(ctx,t,x,y,unit,repaint){
+function prepareHole(){
  if(!accretion){
-   accretion=new Image();accretion.decoding='async';accretion.onload=repaint;
-   accretion.src='assets/space/accretion.webp';tracks=makeTracks();
+   accretion=new Image();accretion.decoding='async';
+   accretion.src='assets/space/accretion.webp';
+   if('requestIdleCallback' in window)requestIdleCallback(()=>{tracks??=makeTracks()});
  }
+}
+function contactSky(ctx,t,x,y,unit,repaint){
+ prepareHole();
+ if(!accretion.complete)accretion.onload=repaint;
+ if(!tracks)tracks=makeTracks();
  const r=innerWidth<=850&&innerHeight>innerWidth*.9?Math.min(31,66*unit):Math.min(69*unit,y*.32);
  const bank=-.205+.031*Math.cos(t*.23);
  hole={x,y,r,time:t,bank};
@@ -193,13 +209,14 @@ function dive(p,start,end,pose,w,h,home=true){
    }
    g.save();g.globalCompositeOperation='lighter';
    const rush=ramp(p/.18)*(1-ramp((p-.39)/.12));
-   for(let i=0;i<212;i++){
+   if(rush>0)for(let i=0;i<212;i++){
      const s=strands[i%strands.length];
      const u=(i*.18437+fall*.82*s.speed)%1;
      const theta=i*2.4+roll+.14*u*u;
      const d=radius*(1.04+.14*s.weight/(1.01-u));
      const span=(d-radius)*(.034+fall*.29);
      const a=Math.cos(theta),b=Math.sin(theta);
+     if(d>diagonal+radius*.5)continue;
      g.globalAlpha=rush*Math.sin(u*Math.PI)*s.weight*.67;
      g.lineWidth=.65+1.4*u;g.strokeStyle=i%4?'#ffe2a7':'#94dacf';
      g.beginPath();g.moveTo(cx+d*a,cy+d*b);
@@ -221,7 +238,8 @@ function dive(p,start,end,pose,w,h,home=true){
      const band=Math.min(front*.42,size*.091);
      const rim=g.createRadialGradient(x,y,front-band,x,y,front+band);
      for(const [at,color] of [[0,'#06161500'],[.23,'#19433e2c'],[.41,'#030c0d9d'],[.5,'#051113ee'],[.61,'#98784631'],[1,'#683d1900']])rim.addColorStop(at,color);
-     g.globalAlpha=strength;g.fillStyle=rim;g.fillRect(0,0,w,h);
+     g.globalAlpha=strength;g.strokeStyle=rim;g.lineWidth=2*band;
+     g.beginPath();g.arc(x,y,front,0,tau);g.stroke();
      wave(x,y,front-band*.86,strength*.26);
      wave(x,y,front,strength*.90);
      g.restore();
@@ -229,16 +247,36 @@ function dive(p,start,end,pose,w,h,home=true){
    spark(x,y,size*(.04+.136*ramp((p-.54)/.12)),ramp((p-.54)/.063)*(1-ramp((p-.623)/.154)));
  }
 }
-let request=0,ticket=0;
+// Motion is displayed on its own layer. Limit its transient fill rate
+// independently of the full-resolution art, navigation and text.
+let request=0,ticket=0,compact=false;
+let pressure=0,poor=0,fast=0;
+function pace(delta){
+ if(delta<6||delta>320||document.hidden)return;
+ if(delta>35){
+   fast=0;
+   if(++poor>=3){pressure=Math.min(2,pressure+1);poor=0}
+ }else if(delta<24){
+   poor=0;
+   if(++fast>32){pressure=Math.max(0,pressure-1);fast=0}
+ }
+}
 function clear(){
- ticket++;cancelAnimationFrame(request);
+ ticket++;cancelAnimationFrame(request);request=0;
  if(g){g.resetTransform();g.clearRect(0,0,viewport.width,viewport.height)}
 }
-function begin(){
+function begin(effect){
  clear();
- const scale=Math.min(window.devicePixelRatio,1.65,3840/innerWidth,2160/innerHeight,Math.sqrt(3100000/(innerWidth*innerHeight)));
- viewport.width=Math.round(innerWidth*scale);viewport.height=Math.round(innerHeight*scale);
- g?.setTransform(scale,0,0,scale,0,0);
+ const w=innerWidth,h=innerHeight;
+ const software=!document.documentElement.classList.contains('live-sky');
+ compact=software||pressure>0||w<700;
+ const tunnel=effect==='passage'||effect==='outbound';
+ const pixels=(tunnel?780000:1290000)*(software ? .52 : 1)*[1,.76,.56][pressure];
+ const scale=Math.min(devicePixelRatio,software?1.08:1.48,Math.sqrt(pixels/(w*h)));
+ const pw=Math.round(w*scale),ph=Math.round(h*scale);
+ if(viewport.width!==pw)viewport.width=pw;
+ if(viewport.height!==ph)viewport.height=ph;
+ g?.setTransform(pw/w,0,0,ph/h,0,0);
 }
 // Dust extends to the sides of the viewport. The near end rushes
 // past the camera while the vanishing point banks through the tunnel.
@@ -252,6 +290,7 @@ function travelDust(w,h,x,y,p){
    const z=(i*.17463+p*s.speed*1.57)%1;
    const d=span*(.019+.024*s.radius)/(1.014-z);
    const a=i*2.4+s.phase+p*.28;
+   if(d>span*1.2)continue;
    const length=1+(.06+.51*z*z)*s.weight;
    const dx=Math.cos(a)*d,dy=Math.sin(a)*d*.9;
    g.globalAlpha=alpha*Math.sin(Math.PI*z)*.87;
@@ -267,11 +306,14 @@ function animate(effect,start,end,duration,pose){
  const animations=document.getAnimations().filter(a=>a.effect?.pseudoElement==='::view-transition-new(root)');
  const timeline=animations[0];
  const origin=performance.now();
+ let lastFrame=0;
  function paint(now){
-   if(id!==ticket)return;
+   if(id!==ticket||document.hidden)return;
+   if(lastFrame)pace(now-lastFrame);
+   lastFrame=now;
    const p=clamp((timeline?.currentTime??(now-origin))/duration);
    g.globalAlpha=1;g.clearRect(0,0,w,h);
-   if(p>(effect==='crossing'?.69:.949))return;
+   if(p>(effect==='crossing'?.69:effect==='depart'?.79:.949))return;
    const [x,y]=start;
    if(effect==='crossing'&&pose){
      if(pose.lens)dive(p,start,end,pose.lens,w,h,false);
@@ -313,5 +355,5 @@ function animate(effect,start,end,duration,pose){
  paint(origin);
 }
 preview(0,true);
-window.flight={begin,animate,clear,preview,contactSky,get hole(){return hole}};
+window.flight={prepareHole,begin,animate,clear,preview,contactSky,get hole(){return hole}};
 })();

@@ -1,6 +1,74 @@
 // Explore the 40 tools by flying from a cluster into a stellar field.
 (() => {
 'use strict';
+// Colour the stellar populations off the main thread. A complete tile
+// crosses the thread boundary only once, with its feathered alpha intact.
+function develop(page,type,size,open,[core,body,cloud]){
+ const tile=typeof OffscreenCanvas==='function'?new OffscreenCanvas(size,size):document.createElement('canvas');
+ if(tile.width!==size||tile.height!==size)tile.width=tile.height=size;
+ const p=tile.getContext('2d',{willReadFrequently:true}),n=(page.naturalWidth||page.width)/2;
+ p.drawImage(page,(type%2)*n,(type>>1&1)*n,n,n,0,0,size,size);
+ const layer=p.getImageData(0,0,size,size),pixels=layer.data;
+ for(let j=0;j<pixels.length;j+=4){
+   const a=pixels[j],b=pixels[j+1],c=pixels[j+2];
+   const r=a*core[0]+b*body[0]+c*cloud[0];
+   const g=a*core[1]+b*body[1]+c*cloud[1];
+   const v=a*core[2]+b*body[2]+c*cloud[2];
+   // Transparent even against a light backdrop, including tile corners.
+   const max=Math.max(r,g,v);
+   if(max<1.5){pixels[j+3]=0;continue}
+   const alpha=Math.min(max/255,1);
+   pixels[j]=r/alpha;pixels[j+1]=g/alpha;pixels[j+2]=v/alpha;pixels[j+3]=alpha*255;
+ }
+ p.putImageData(layer,0,0);
+ {
+   const shade=p.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+   for(const [r,a] of [[0,open?1:.055],[.086,open?1:.09],[.207,1],[.86,1],[.985,0]])shade.addColorStop(r,'rgba(0,0,0,'+a+')');
+   p.globalCompositeOperation='destination-in';p.fillStyle=shade;p.fillRect(0,0,size,size);
+ }
+ return tile;
+}
+if(typeof document==='undefined'){
+ const sheets=[];
+ self.onmessage=async({data})=>{
+   const {key,type,size,open,palette,blob}=data;
+   try{
+     // Decode the compressed field here. Creating an ImageBitmap from an
+     // HTML image on the UI thread can force a synchronous WebP decode.
+     const index=type>>2;
+     if(!sheets[index])sheets[index]=createImageBitmap(blob);
+     const sheet=await sheets[index];
+     const tile=develop(sheet,type,size,open,palette).transferToImageBitmap();
+     self.postMessage({key,size,tile},[tile]);
+   }catch{self.postMessage({failed:true})}
+ };
+ return;
+}
+const sourceURL=document.currentScript.src;
+let exposureWorker,software=false;
+const sent=new Set(),pending=new Set();
+function disableWorker(){
+ exposureWorker?.terminate();exposureWorker=null;pending.clear();
+ needsDraw=true;wake();
+ if(html.dataset.page==='work-samples')window.scenery?.refresh?.();
+}
+function setupExposure(){
+ if(exposureWorker!==undefined)return;
+ exposureWorker=null;
+ if(!canStream||!window.Worker||!window.OffscreenCanvas||
+    !OffscreenCanvas.prototype.transferToImageBitmap||location.protocol==='file:')return;
+ try{
+   exposureWorker=new Worker(sourceURL);
+   exposureWorker.onerror=disableWorker;
+   exposureWorker.onmessage=({data:{key,size,tile,failed}})=>{
+     if(failed){disableWorker();return}
+     pending.delete(key);
+     storeTile(size<=96?background:tiles,key,tile);
+     needsDraw=true;wake();
+     if(html.dataset.page==='work-samples'&&size===768)window.scenery?.refresh?.();
+   };
+ }catch{disableWorker()}
+}
 const root=document.querySelector('#galaxies'), canvas=root.querySelector('#cluster-sky');
 const stage=root.querySelector('.map-stage'), chart=root.querySelector('.star-chart');
 const entries=[...root.querySelectorAll('.encounter')], tabs=[...root.querySelectorAll('.cluster-switch button')];
@@ -94,60 +162,82 @@ const hues=[
 ];
 const fieldSources=['assets/space/field-0.webp','assets/space/field-1.webp','assets/space/field-2.webp'];
 const fields=[],tiles=new Map(),background=new Map();
+// One compressed response feeds both the WebGL texture and the worker.
+const streams=[];
+const canStream=location.protocol!=='file:'&&window.fetch&&window.createImageBitmap;
+function stream(index){
+ return streams[index]??=fetch(fieldSources[index]).then(response=>response.ok?response.blob():null).catch(()=>null);
+}
+function prepare(){
+ if(canStream)fieldSources.forEach((_,i)=>stream(i));
+}
 function field(type){
  const index=type>>2;
  if(!fields[index]){
-   const img=new Image();
-   img.decoding='async';
-   img.onload=()=>{
+   const entry=fields[index]={};
+   const loaded=image=>{
+     entry.image=image;
      needsDraw=true;wake();
      if(index===0&&html.dataset.page==='work-samples')window.scenery?.refresh?.();
    };
-   fields[index]=img;img.src=fieldSources[index];
+   const loadImage=()=>{
+     const img=new Image();img.decoding='async';img.onload=()=>loaded(img);
+     img.src=fieldSources[index];
+   };
+   if(canStream)stream(index).then(blob=>blob?createImageBitmap(blob).then(loaded):loadImage()).catch(loadImage);
+   else loadImage();
  }
- const img=fields[index];
- return img.complete&&img.naturalWidth?img:null;
+ return fields[index].image;
 }
 // Canvas fallback and Work Samples use the same spectra as the GPU. Cache
 // only the active set in full detail. Distant galaxies share small tiles.
 function exposed(type,hue,size,open=false){
- const page=field(type);
- if(!page)return null;
- const cache=size===96?background:tiles;
+ const cache=size<=96?background:tiles;
  const key=[type,hue,size,open].join('/');
  if(cache.has(key)){
    const current=cache.get(key);
    if(cache===tiles){cache.delete(key);cache.set(key,current)}
    return current;
  }
- const tile=document.createElement('canvas');tile.width=tile.height=size;
- const p=tile.getContext('2d'),n=page.naturalWidth/2;
- p.drawImage(page,(type%2)*n,(type>>1&1)*n,n,n,0,0,size,size);
- const layer=p.getImageData(0,0,size,size),pixels=layer.data,[core,body,cloud]=spectra[hue];
- for(let j=0;j<pixels.length;j+=4){
-   const a=pixels[j],b=pixels[j+1],c=pixels[j+2];
-   const r=a*core[0]+b*body[0]+c*cloud[0];
-   const g=a*core[1]+b*body[1]+c*cloud[1];
-   const v=a*core[2]+b*body[2]+c*cloud[2];
-   // Transparent even against a light backdrop, including tile corners.
-   const max=Math.max(r,g,v);
-   if(max<1.5){pixels[j+3]=0;continue}
-   const alpha=Math.min(max/255,1);
-   pixels[j]=r/alpha;pixels[j+1]=g/alpha;pixels[j+2]=v/alpha;pixels[j+3]=alpha*255;
+ if(exposureWorker){
+   if(!pending.has(key)){
+     pending.add(key);
+     const job={key,type,size,open,palette:spectra[hue]};
+     const index=type>>2;
+     stream(index).then(blob=>{
+       if(!exposureWorker)return;
+       if(!blob){disableWorker();return}
+       if(!sent.has(index)){job.blob=blob;sent.add(index)}
+       exposureWorker.postMessage(job);
+     }).catch(disableWorker);
+   }
+   // Keep the overview visible while the close view is being developed.
+   return size>352&&!open?cache.get([type,hue,small?192:352,false].join('/')):null;
  }
- p.putImageData(layer,0,0);
- {
-   const shade=p.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
-   for(const [r,a] of [[0,open?1:.055],[.086,open?1:.09],[.207,1],[.86,1],[.985,0]])shade.addColorStop(r,'rgba(0,0,0,'+a+')');
-   p.globalCompositeOperation='destination-in';p.fillStyle=shade;p.fillRect(0,0,size,size);
- }
- if(cache.size>=16)cache.delete(cache.keys().next().value);
- cache.set(key,tile);
+ const page=field(type);
+ if(!page)return null;
+ const tile=develop(page,type,size,open,spectra[hue]);
+ storeTile(cache,key,tile);
  return tile;
+}
+function storeTile(cache,key,tile){
+ if(cache.size>=24){
+   const first=cache.keys().next().value;
+   cache.get(first).close?.();cache.delete(first);
+ }
+ cache.set(key,tile);
+}
+// A cluster contains ten foreground discs. Prime these before the
+// distant field so the clickable galaxies arrive first.
+function warm(group){
+ if(!software||!exposureWorker)return;
+ for(let i=group*10;i<group*10+10;i++)exposed(types[i],hues[i],small?192:352);
+ for(let i=0;i<12;i++)exposed(i,(i*7)%12,64,true);
 }
 const layouts={operations:[1,0],marketing:[3,1],systems:[2,2]};
 function sampleField(group){
  const pair=layouts[group];
+ if(pair)setupExposure();
  return pair&&exposed(...pair,768,true);
 }
 // Project a rotating stellar field onto the camera plane. The foreground
@@ -309,7 +399,9 @@ function makeSky(){
  // Valid sampler for the star background before the fields are decoded.
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
- let frameFence=null;
+ let frameFence=null,lastTexture=null;
+ // Set the three static atlas bindings once per group of visible objects.
+ // Additive blending is independent of their draw order.
  function use(o,w,h,t){
    gl.useProgram(o.p);gl.uniform2f(o.u.screen,w,h);if(o.u.tm)gl.uniform1f(o.u.tm,t);
  }
@@ -323,7 +415,8 @@ function makeSky(){
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
      gl.generateMipmap(gl.TEXTURE_2D);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-   }else gl.bindTexture(gl.TEXTURE_2D,pages[id]);
+   }else if(lastTexture!==pages[id])gl.bindTexture(gl.TEXTURE_2D,pages[id]);
+   lastTexture=pages[id];
    gl.uniform2f(u.tile,.25+.5*(m.type%2),.25+.5*(m.type>>1&1));
    gl.uniform4f(u.orbit,m.angle,m.tilt,m.speed,m.id>=entries.length?1:0);
    const [core,main,cloud]=spectra[m.hue];
@@ -349,6 +442,7 @@ function makeSky(){
   gl.uniform3f(fog.u.travel,...drift);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  objects.sort((a,b)=>(a.type>>2)-(b.type>>2));
   use(disk,w,h,t);
   gl.enable(gl.SCISSOR_TEST);
   for(const m of objects){
@@ -375,21 +469,27 @@ function makeSky(){
 // Retain the field, the moving luminous knots and perspective on devices
 // without WebGL. Full-size tiles are only needed on approaching a tool.
 function makeFallback(){
+ software=true;setupExposure();
  const c=document.createElement('canvas');canvas.replaceWith(c);
  const g=c.getContext('2d');
  if(!g)return ()=>true;
  const stars=Array.from({length:1500},()=>[random(),random(),random()]);
  const glints=stars.slice(0,110).map(([a,b,k])=>[Math.cos(a*6.283)*b,Math.sin(a*6.283)*b,k]);
+ const groups=Array.from({length:6},()=>[]);
+ for(const dot of stars)groups[Math.floor(dot[2]*groups.length)].push(dot);
  return (w,h,t,objects,drift,res)=>{
    if(c.width!==Math.round(w*res)||c.height!==Math.round(h*res)){c.width=Math.round(w*res);c.height=Math.round(h*res)}
    g.setTransform(res,0,0,res,0,0);g.clearRect(0,0,w,h);
    g.globalCompositeOperation='lighter';
-   for(const [u,v,k] of stars){
-    g.fillStyle='rgba(210,237,222,'+(.14+k*.55)+')';g.fillRect((u+1+drift[0]*.02*k)%1*w,v*h,1+k,1+k);
-   }
+   g.fillStyle='#d2edde';
+   groups.forEach((group,i)=>{
+    g.globalAlpha=.17+i*.094;
+    for(const [u,v,k] of group)g.fillRect((u+1+drift[0]*.02*k)%1*w,v*h,1+k,1+k);
+   });
+   g.globalAlpha=1;
    for(const m of objects){
     const far=m.id>=entries.length;
-    const size=far?96:m.r>285&&m.id===target?768:384;
+    const size=far?64:m.id===target?(small?448:768):(small?192:352);
     const img=exposed(m.type,far?(m.type*7)%12:m.hue,size,far);
     if(!img)continue;
     g.save();g.translate(m.x,m.y);g.rotate(m.angle);g.scale(1,m.tilt);g.rotate(-m.speed*t);
@@ -420,7 +520,7 @@ const seeds=Array.from({length:entries.length+99},(_,id)=>{
  return {id,type,hue,depth:random(),x:random(),y:random(),speed:(.059+random()*.043)*shapes[type][3],angle:random()*3.1};
 });
 let active=false,cluster=0,selected=-1,target=-1,zoom=0,transition=null;
-let w,h,map,center,bounds,small,drawer,request=0,last=0,time=0,lapse=0,res=1,quality=1;
+let w,h,map,center,bounds,small,drawer,request=0,last=0,time=0,lapse=0,res=1,quality=1,stable=0;
 let look=[0,0],eye=[0,0],highlight=-1,hoverZoom=0,needsDraw=true;
 const buttons=entries.map((row,i)=>{
  const button=document.createElement('button');
@@ -497,6 +597,7 @@ function draw(now){
   const x=pivot[0]+(u.x*w-pivot[0])*depth+mag*(eye[0]*21-pan*w*.57);
   const y=pivot[1]+(u.y*h-pivot[1])*depth+mag*(eye[1]*16+Math.sin(time*.12+i)*5);
   const r=(4+Math.pow(u.depth,4)*Math.min(w*.043,66))*(1+.84*warp);
+  if(r<6&&small)continue;
   if(x+r<0||x-r>w||y+r<0||y-r>h)continue;
   objects.push({...u,x,y,r,angle:u.angle,tilt:(.5+.5*u.y)*shapes[u.type][0],strength:.27+u.depth*.26,alpha:(1-.66*zoom)*(.34+.58*u.x)});
  }
@@ -517,8 +618,9 @@ function draw(now){
   m.alpha*=(.13+.87*arrival)*(1-smooth(Math.abs(pan)*2.15));
   m.r*=1+warp*.42;
   if(highlight===j&&!scope&&!quiet()){m.r*=1+hoverZoom*.092;m.strength+=.22*hoverZoom}
-  if(m.alpha>.005)objects.push(m);
-  d.style.opacity=m.alpha.toFixed(3);
+  if(m.alpha>.005 && m.x+m.r>=0 && m.x-m.r<=w && m.y+m.r>=0 && m.y-m.r<=h)objects.push(m);
+  const opacity=m.alpha.toFixed(3);
+  if(d.style.opacity!==String(+opacity))d.style.opacity=opacity;
   if(m.alpha<.001)continue;
   const size=small?Math.min(30,Math.max(22,m.r*.267)):Math.min(48,Math.max(28,m.r*.228));
   d.style.setProperty('--size',mix(size,Math.min(small?90:161,center[2]*.278),state).toFixed(2)+'px');
@@ -527,19 +629,33 @@ function draw(now){
   d.style.transform='translate('+(m.x-bounds[0]).toFixed(2)+'px,'+(m.y-bounds[1]).toFixed(2)+'px) translate(-50%,-50%)';
  }
  const drift=[eye[0]+pan*3+(pivot[0]/w-.5)*zoom,eye[1]+(pivot[1]/h-.5)*zoom,zoom+warp*.85+cluster*.35];
- const ready=drawer(w,h,time,objects,drift,res,[...pivot,distance,travel]);
+ if(behindPortal(now))return;
+ // Only the sky is subsampled during a camera move. Labels, insignia
+ // and the sharp settled sky remain independent of that temporary budget.
+ const flightScale=transition&&!quiet()?Math.min(res,Math.sqrt((small?490000:1170000)/(w*h))):res;
+ const ready=drawer(w,h,time,objects,drift,flightScale,[...pivot,distance,travel]);
  if(!ready){needsDraw=true;return}
  needsDraw=false;
  if(!quiet()&&dt>0){
    lapse=dt>56?lapse+1:Math.max(0,lapse-1);
-   if(lapse>5&&quality>.55){quality=Math.max(.55,quality*.8);lapse=0;measure()}
+   stable=!transition&&dt<43?stable+1:0;
+   if(lapse>5&&quality>.55){quality=Math.max(.55,quality*.8);lapse=stable=0;measure()}
+   else if(stable>100&&quality<1){quality=Math.min(1,quality*1.13);stable=0;measure()}
  }
  last=now;
- if(!quiet())window.flight.preview(now,false,exit);
+ if(!transition&&!quiet())window.flight.preview(now,false,exit);
+}
+function behindPortal(now){
+ return html.dataset.effect==='passage'&&transition?.kind==='intro'&&now-transition.start<660;
 }
 function tick(now){
  request=0;
  if(!active||document.hidden){last=0;return}
+ // During entry the cluster is opaque only after the camera clears the
+ // throat. Don't render a second full scene behind the wormhole.
+ if(behindPortal(now)){
+   wake();return;
+ }
  if(needsDraw||now-last>(transition?12:30))draw(now);
  if((!quiet()||needsDraw||transition)&&!request)request=requestAnimationFrame(tick);
 }
@@ -583,12 +699,13 @@ function show(part){
  const was=selected, cold=!active;
  active=true;
  if(cold){
-   for(const type of [0,4,8])field(type);
+   prepare();
    if(!drawer){
      try{drawer=makeSky();canvas.addEventListener('webglcontextlost',()=>{drawer=makeFallback();needsDraw=true;wake()},{once:true})}
      catch{drawer=makeFallback()}
    }
-   last=0;quality=1;zoom=0;target=-1;
+   if(!software)for(const type of [0,4,8])field(type);
+   last=lapse=stable=0;quality=1;zoom=0;target=-1;
    window.flight.preview(performance.now(),true,exit);
  }
  // Exiting after a direct flight between clusters returns to the
@@ -596,7 +713,8 @@ function show(part){
  if(was>=0&&id<0&&!cold)history.replaceState({wormhole:true,cluster:Math.floor(was/10)},'','#galaxies');
  const chosen=id<0?Number(history.state?.cluster)||0:Math.floor(id/10);
  cluster=Math.max(0,Math.min(tabs.length-1,chosen));selected=id;
- if(cold)measure();
+ if(cold){measure();warm(cluster)}
+ if(software&&id>=0&&exposureWorker)exposed(types[id],hues[id],small?448:768);
  if(was>=0&&id>=0&&was!==id&&!cold){
    const oldCluster=Math.floor(was/10);
    const direction=(id-was+entries.length)%entries.length===1?1:-1;
@@ -637,6 +755,7 @@ function moveGroup(i,direction){
    return;
  }
  target=-1;zoom=0;
+ warm(i);
  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
  history.replaceState({wormhole:true,cluster:i},'','#galaxies');
  start('cross',1020,{direction,swap(){
@@ -672,7 +791,7 @@ new ResizeObserver(refresh).observe(root);
 document.addEventListener('visibilitychange',()=>{last=0;wake()});
 new MutationObserver(refresh).observe(html,{attributes:true,attributeFilter:['class']});
 reduce.addEventListener('change',refresh);
-window.galaxies={show,sampleField,hide(){
+window.galaxies={show,prepare,sampleField,hide(){
   if(!active)return;
   active=false;cancelAnimationFrame(request);request=0;transition=null;selected=target=-1;
   entries.forEach(e=>e.hidden=true);delete root.dataset.inside;delete root.dataset.travel;highlight=-1;

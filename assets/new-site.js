@@ -37,7 +37,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('.bar')) toggleMenu(f
 $('.bar').addEventListener('focusout',e=>{if(e.relatedTarget && !e.relatedTarget.closest('.bar'))toggleMenu(false)});
 $('.skip-link').onclick=e=>{e.preventDefault();$('#main').focus()};
 const clock = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'});
-function updateTime(){ $('#local-time').textContent = clock.format(new Date())+' PHT' }
+function updateTime(){
+ const el=$('#local-time'),value=clock.format(new Date())+' PHT';
+ if(el.textContent!==value)el.textContent=value;
+}
 updateTime();
 setInterval(updateTime, 15000);
 
@@ -128,7 +131,7 @@ function gallery(root){
     button.type='button';
     button.setAttribute('aria-label',title);
     const image=$('img',item).cloneNode(false);
-    image.alt='';image.loading='lazy';
+    image.alt='';image.loading='lazy';image.decoding='async';
     if(kind==='award')image.src=image.getAttribute('src').replace('proof/','proof/thumb/');
     const label=document.createElement('span');label.textContent=title;
     if(item.dataset.shortTitle){
@@ -161,6 +164,8 @@ function gallery(root){
   const adjacent=step=>items[(items.indexOf(selected)+step+items.length)%items.length];
   function select(item,animate=true){
     if(!item)return;
+    const poster=$('img',item);
+    if(poster)poster.decoding='async';
     const direction=allItems.indexOf(selected)>allItems.indexOf(item)?-1:1;
     const prev=selected;
     const morph=animate && !reduce.matches && !paused && prev!==item;
@@ -546,7 +551,7 @@ function resizeModel(){
 new ResizeObserver(resizeModel).observe(emblem);
 function shouldDraw(){
   return (model || fallback || loading) && !document.hidden && !reduce.matches && (opening.open ? filmTime()>=assembly :
-    (html.dataset.page==='home' && visible && !paused && !viewer.open));
+    (!html.dataset.effect && html.dataset.page==='home' && visible && !paused && !viewer.open));
 }
 function wake(){
   if(!shouldDraw()){
@@ -585,7 +590,7 @@ canvas.addEventListener('webglcontextlost',()=>{
   model=null;fallback=true;emblem.classList.remove('live');wake();
 });
 function loadScene(){
-  if(loading || reduce.matches)return;
+  if(loading || reduce.matches || html.dataset.effect)return;
   loading=true;
   if('transferControlToOffscreen' in canvas && window.Worker && location.protocol!=='file:'){
     try{
@@ -840,6 +845,9 @@ reduce.addEventListener('change',()=>{
 // The only source of coordinates is the current rendered link. On the way
 // home the orbit is held still until the matching star is in view again.
 let moving,fromPoint,portalTrip=false,version=0,retreating;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&moving)moving.skipTransition();
+});
 function anchor(node){
  const b=node?.getBoundingClientRect();
  if(b?.width && b.bottom>0 && b.top<innerHeight){
@@ -851,6 +859,9 @@ function anchor(node){
 const jewelFor=page=>page==='galaxies'?$('.portal .tunnel'):jewels.find(a=>a.hash==='#'+page);
 function transition(route,change){
  const token=++version;
+ if(route==='galaxies')window.galaxies.prepare();
+ // Cancel a superseded frame before the new view captures its old layers.
+ if(moving)window.flight.clear();
  moving?.skipTransition();
  retreating?.style.removeProperty('view-transition-name');
  delete html.dataset.launch;
@@ -880,7 +891,7 @@ function transition(route,change){
  html.style.setProperty('--origin',departure.map(n=>n+'px').join(' '));
  html.dataset.effect=effect;
  if(scene)html.dataset.launch=previous;
- if(effect!=='fade')window.flight.begin();
+ if(effect!=='fade')window.flight.begin(effect);
  const retiring=(effect==='return'||pose)?document.getElementById(previous):null;
  retreating=retiring;
  if(retiring){
@@ -922,7 +933,10 @@ function transition(route,change){
    retiring?.style.removeProperty('view-transition-name');
    delete html.dataset.launch;
    window.flight.clear();
-   delete html.dataset.effect;moving=null;retreating=null;wake();
+   delete html.dataset.effect;moving=null;retreating=null;
+   if(current==='home')loadScene();
+   window.scenery.resume();
+   wake();
  };
  motion.finished.then(cleanup,cleanup);
 }
@@ -973,6 +987,14 @@ function navigate(initial=false){
   else {fromPoint=null;portalTrip=false;change()}
 }
 all('[data-service]').forEach(a=>{if(a.dataset.service)a.href='#contact/'+a.dataset.service});
+// Give the image decoder the interval between pressing and activating a link.
+document.addEventListener('pointerdown',e=>{
+  const link=e.target.closest('a[href^="#"]');
+  if(!link||e.button!==0)return;
+  const route=link.hash.slice(1).split('/')[0];
+  if(route==='galaxies')window.galaxies.prepare();
+  else window.scenery.prepare(route);
+},{passive:true});
 document.addEventListener('click',e=>{
   const link=e.target.closest('a[href^="#"]');
   if(!link||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;

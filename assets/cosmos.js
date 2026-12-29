@@ -258,11 +258,11 @@ function sky(canvas){
  function draw(opts){
    // One frame in flight. A slow GPU never builds up a queue of stale views.
    if(fence){
-     if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){blocked++;return}
+     if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){blocked++;return false}
      gl.deleteSync(fence);fence=null;
    }
    if(!w && opts.width*opts.dpr>=3800)quality=1;
-   const delta=previous?opts.now-previous:0;
+   const delta=previous&&!opts.resumed?opts.now-previous:0;
    previous=opts.now;
    // Start small while compiling the scene. Promote fast GPUs to native
    // resolution. Reserve time for the separate jewellery renderer.
@@ -299,7 +299,7 @@ function sky(canvas){
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
    pass(points);gl.uniform1f(points.u.ratio,ratio);
    gl.drawArrays(gl.POINTS,0,mobile?3800:8700);
-   fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
+   fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();return true;
  }
  return draw;
 }
@@ -311,7 +311,7 @@ if(typeof document==='undefined'){
        draw=sky(data.canvas);
        data.canvas.addEventListener('webglcontextlost',()=>postMessage(false));
      }
-     draw(data);postMessage(true);
+     postMessage(draw(data)?'ready':'busy');
    }catch{postMessage(false)}
  };
  return;
@@ -354,7 +354,9 @@ function start(){
      worker=new Worker(skySource);worker.onerror=fallback;
      worker.onmessage=e=>{
        if(!e.data){fallback();return}
-       busy=false;html.classList.add('live-sky');
+       busy=false;
+       if(e.data==='busy'&&html.dataset.effect){wake();return}
+       if(!html.classList.contains('live-sky'))html.classList.add('live-sky');
      };
      const c=canvas.transferControlToOffscreen();
      worker.postMessage({...state(performance.now()),canvas:c},[c]);busy=true;resize=false;return;
@@ -506,7 +508,26 @@ let randomSeed=4289;
 function random(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0;return randomSeed/4294967296}
 const motes=Array.from({length:500},()=>[random(),random(),random(),random()]);
 const ink=(tone,a)=>'rgba('+tone+','+Math.min(1,Math.max(0,a))+')';
+// A radial bloom has a constant profile. Reuse a premultiplied sprite at
+// different magnifications instead of shading a screen-sized gradient per star.
+const blooms=new Map();
 function halo(pen,x,y,r,tone,energy=1){
+ if(energy<=0)return;
+ if(energy<=1&&r>2){
+   if(!blooms.has(tone)){
+     const map=document.createElement('canvas');
+     map.width=map.height=256;
+     const ctx=map.getContext('2d');
+     bloom(ctx,128,128,128,tone,1);blooms.set(tone,map);
+   }
+   const opacity=pen.globalAlpha;
+   pen.globalAlpha=opacity*energy;
+   pen.drawImage(blooms.get(tone),x-r,y-r,2*r,2*r);
+   pen.globalAlpha=opacity;return;
+ }
+ bloom(pen,x,y,r,tone,energy);
+}
+function bloom(pen,x,y,r,tone,energy){
  const bloom=pen.createRadialGradient(x,y,0,x,y,r);
  for(const [s,alpha] of [[0,1],[.077,.81],[.23,.29],[.56,.056],[1,0]])bloom.addColorStop(s,ink(tone,alpha*energy));
  pen.fillStyle=bloom;pen.fillRect(x-r,y-r,r*2,r*2);
@@ -601,6 +622,13 @@ function sunrise(t,w,h,phone){
  glow(.023,.020,'255,252,228',1);
  pen.restore();
 }
+// Bound a local effect to the viewport even while it rotates through a zoom.
+function crop(pen){
+ const {a,b,c,d,e,f}=pen.getTransform().inverse(),w=pen.canvas.width,h=pen.canvas.height;
+ const x=e+(a*w+c*h)*.5,y=f+(b*w+d*h)*.5;
+ const dx=(Math.abs(a*w)+Math.abs(c*h))*.5,dy=(Math.abs(b*w)+Math.abs(d*h))*.5;
+ return (u,v,r)=>Math.abs(u-x)<dx+r&&Math.abs(v-y)<dy+r;
+}
 // The luminous stars revolve about their common centre. Rotate the
 // photospheres separately from the outer atmosphere and heated gas.
 function sun(pen,atlas,x,y,r,t,blue){
@@ -629,6 +657,7 @@ function binary(pen,t,travel=0){
  const atlas=radiance(2,'assets/space/binary.webp?v=soft-limbs');
  const phase=.116*t+.16,dx=112*Math.cos(phase),dy=57*Math.sin(phase);
  pen.rotate(-.21+.036*Math.sin(.072*t));
+ const seen=travel?crop(pen):null;
  pen.globalCompositeOperation='lighter';
  // Two streams of fine dust shear around the binary rather than following
  // a wireframe orbit. Keep the interior clear for the stellar surfaces.
@@ -636,6 +665,7 @@ function binary(pen,t,travel=0){
    const r=158+118*b+25*Math.sin(a*19+t*.3);
    const theta=a*tau+t*.18*(158/r)**1.5;
    const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.31+21*(c+d-1);
+   if(seen&&!seen(x,y,2))continue;
    const s=(.44+1.28*d*d)/(1+travel**3*5);
    pen.fillStyle=ink(x<0?warm:ice,.13+.49*d*d);
    dustPoint(pen,x,y,s,travel);
@@ -644,13 +674,15 @@ function binary(pen,t,travel=0){
  pen.rotate(Math.atan2(dy,dx));
  const distance=Math.hypot(dx,dy);
  pen.scale(distance/112,1);
- for(let i=0;i<34;i++){
+ const count=travel?15:26;
+ const flow=pen.createLinearGradient(-82,0,134,0);
+ flow.addColorStop(0,ink(warm,.043));flow.addColorStop(.47,ink('242,173,124',.013));flow.addColorStop(1,ink(ice,.031));
+ pen.strokeStyle=flow;
+ for(let i=0;i<count;i++){
    const sway=16+7*Math.sin(i*.72+t*.49)+6*Math.cos(i*1.8);
-   const flow=pen.createLinearGradient(-82,0,134,0);
-   flow.addColorStop(0,ink(warm,.043));flow.addColorStop(.47,ink('242,173,124',.013));
-   flow.addColorStop(1,ink(ice,.031));
-   pen.strokeStyle=flow;pen.lineWidth=.7+i%5;
-   pen.beginPath();pen.moveTo(-85,-i*.82);pen.bezierCurveTo(-12,-sway*2.2,30,sway*2,134,i*.54);pen.stroke();
+   const j=i*34/count;
+   pen.lineWidth=(.7+i%5)*(34/count);
+   pen.beginPath();pen.moveTo(-85,-j*.82);pen.bezierCurveTo(-12,-sway*2.2,30,sway*2,134,j*.54);pen.stroke();
  }
  pen.restore();
  sun(pen,atlas,-dx*.77,-dy*.77,38+1.1*Math.sin(phase),t,false);
@@ -664,6 +696,7 @@ function spiral(pen,t,bank=0){
  const pitch=.31+.034*Math.sin(t*.118)+bank*.47;
  const angle=.027*t+.66;
  const radius=415;
+ const seen=bank?crop(pen):null;
  pen.save();pen.scale(1,pitch);pen.rotate(angle);
  if(disk)pen.drawImage(disk,-radius,-radius,radius*2,radius*2);
  pen.restore();
@@ -674,6 +707,7 @@ function spiral(pen,t,bank=0){
    const r=.066+b*.82;
    const az=angle+2.85*Math.log(.055+r)+(a>.5?Math.PI:0)+(c-.5)*.83+t*.014*(.45/r-1);
    const x=radius*r*Math.cos(az),y=radius*r*Math.sin(az)*pitch+(a+d-1)*13;
+   if(seen&&!seen(x,y,3))continue;
    const s=(.4+1.9*d*d)/(1+bank**3*2.7);
    pen.fillStyle=ink(d>.54?ice:warm,(1-r)*(.25+.62*d));dustPoint(pen,x,y,s,bank);
  }
@@ -759,12 +793,14 @@ function meteors(pen,t,travel=0,view=exposure()){
  starfield(pen,t,travel,view.group);
  pen.globalAlpha=alpha;
  pen.translate(0,29);pen.rotate(.322);
+ const seen=crop(pen);
  for(const [a,b,c,d] of motes){
    const phase=(a+t*(.014+.03*b))%1;
    const x=(phase-.5)*1120,y=(c+d-1)*(66+b*90)+x*x*.00023;
    // Nearby rocks clear the camera well before the far side of the belt.
    const depth=1/(1-travel*(.18+.77*b));
    const r=(.74+Math.pow(b,11)*9.8)*depth/(1+travel**3*1.85);
+   if(!seen(x*depth,y*depth,1.3*r))continue;
    const alpha=.45+.52*d;
    if(r<2.4){
      pen.fillStyle=ink(c>.43?warm:ice,alpha*.83);
@@ -793,12 +829,16 @@ function aurora(pen,t,travel=0){
  pen.rotate(-.157);
  // Shear the base of every luminous column to its neighbour. Each strand
  // follows the wave even when the camera is within a few metres of it.
- const step=travel?2.1:4.2;
+ const m=pen.getTransform().inverse();
+ const hw=m.a*pen.canvas.width*.5,hh=m.c*pen.canvas.height*.5;
+ const center=m.e+hw+hh,span=Math.abs(hw)+Math.abs(hh)+14;
+ const step=travel?3.5:4.2;
+ const left=Math.max(-651,center-span),right=Math.min(651,center+span);
  for(let j=0;j<3;j++){
    const c=j===0?ice:j===1?tide:warm,strip=curtain(c);
    const rim=new Path2D();
    let last;
-   for(let x=-651;x<=651;x+=step){
+   for(let x=left;x<=right;x+=step){
      const phase=x*.0103-t*.34+j*.91;
      const y=39*Math.sin(phase)+20*Math.sin(x*.019+t*.63)-j*27;
      if(last!==undefined){
@@ -824,6 +864,7 @@ function aurora(pen,t,travel=0){
 function nursery(pen,t,travel=0){
  const light=.75+.22*Math.cos(t*1.26);
  pen.rotate(-.18);
+ const seen=crop(pen);
  for(const [a,b,c] of motes){
    const radius=8+a*450,theta=3.1*Math.log(.08+a)+Math.floor(b*3)*tau/3+.74*(c-.5)+t*(.055+.18/(1+5*a));
    const x=radius*Math.cos(theta),y=radius*(.29+.55*travel)*Math.sin(theta);
@@ -832,6 +873,7 @@ function nursery(pen,t,travel=0){
    if(travel){
      const push=1+travel*(2.3*c-1.2);
      const dx=x*push,dy=y*push;
+     if(!seen(dx,dy,r+travel*(Math.abs(dx)+Math.abs(dy))*.1))continue;
      pen.strokeStyle=pen.fillStyle;pen.lineWidth=r*.64;pen.lineCap='round';
      pen.beginPath();pen.moveTo(dx,dy);
      pen.lineTo(dx+travel*(dx*.085-dy*.071),dy+travel*(dy*.085+dx*.071));pen.stroke();
@@ -852,9 +894,11 @@ function nursery(pen,t,travel=0){
 const mapNodes=[[-365,51],[-302,-21],[-204,23],[-141,-15],[-62,45],[2,-53],[93,24],[146,-32],[213,9],[290,-57],[363,-12],[-50,-5],[46,48],[171,55]];
 const beams=[[0,1],[1,2],[2,3],[3,4],[3,11],[4,11],[11,5],[11,12],[12,6],[5,6],[6,7],[7,8],[8,9],[8,10],[9,10],[6,13],[13,8]];
 function constellation(pen,t,travel=0){
+ const seen=crop(pen);
  const nodes=mapNodes.map(([x,y],i)=>[x+12*Math.cos(i+t*.22),y+8*Math.sin(i*3+t*.34)]);
  beams.forEach(([a,b],i)=>{
    const l=nodes[a],r=nodes[b],k=(i*.32+t*.31)%1;
+   if(!seen((l[0]+r[0])*.5,(l[1]+r[1])*.5,Math.max(Math.abs(l[0]-r[0]),Math.abs(l[1]-r[1]))*.5+10))return;
    const beam=pen.createLinearGradient(...l,...r);
    beam.addColorStop(0,ink(ice,.23));beam.addColorStop(k,ink(i%3?ice:warm,.72));beam.addColorStop(1,ink(ice,.29));
    pen.lineWidth=1.12/(1+travel**2*2);pen.strokeStyle=beam;
@@ -873,7 +917,7 @@ function constellation(pen,t,travel=0){
  nodes.forEach(([x,y],i)=>{
    const sweep=travel?Math.max(0,1-Math.abs(x+350-365*Math.min(1,travel*1.52))/128):0;
    const pulse=.83+Math.cos(t*1.11+i*8)*.16+sweep*.91;
-   star(pen,x,y,(i%3===0?2.18:1.24)*pulse/(1+travel*.62),i%3?ice:warm,pulse);
+   if(seen(x,y,122))star(pen,x,y,(i%3===0?2.18:1.24)*pulse/(1+travel*.62),i%3?ice:warm,pulse);
  });
 }
 function eclipse(pen,t,cx,cy,unit){
@@ -938,7 +982,7 @@ function orbitPass(){
  const image=webgl?globe.querySelector('canvas'):worldMap;
  // WebGL discards the drawing buffer after compositing. Render the current
  // longitude once more and retain just this surface for the flyby.
- if(webgl)paintPlanet(tile,planetTime,Math.min(1024,planetSize*2));
+ if(webgl)paintPlanet(tile,planetTime,planetSize);
  const n=webgl?image.width:image.naturalWidth/2;
  const rotation=selector=>{
    const value=getComputedStyle(globe,selector).transform;
@@ -1059,30 +1103,53 @@ function capture(){
    ctx.restore();
  }};
 }
-window.scenery={capture,focus,refresh:syncSamples};
+// The View Transitions compositor moves a single pose of the incoming sky.
+// Stop submitting hidden WebGL passes and full-canvas redraws until it lands.
+let resumed=false;
+function resume(){
+ last=stamped=planetLast=0;resumed=true;wake();
+}
+// Decode on explicit navigation intent, ahead of the incoming scene.
+function prepare(page){
+ const id=settings[page]?.[0];
+ if(id===1&&!initPlanet)preparePlanet();
+ else if(id===2)radiance(2,'assets/space/binary.webp?v=soft-limbs');
+ else if(id===3)radiance(3,'assets/space/spiral.webp?v=soft-limbs');
+ else if(page==='home')radiance(0,'assets/space/horizon.webp');
+ else if(id===7)window.flight.prepareHole();
+}
+window.scenery={capture,focus,refresh:syncSamples,resume,prepare};
 
-const state=now=>({now,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,resize,x,y,...camera()});
+const state=now=>({now,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,resize,resumed,x,y,...camera()});
 function tick(now){
  request=0;
  if(html.classList.contains('prologue')||html.dataset.page==='galaxies'||document.hidden||reduce.matches||html.classList.contains('paused')||document.querySelector('#viewer[open]')){
    planetLast=0;return;
  }
- paintLight(now);
- planetFrame(now);
+ const transit=!!html.dataset.effect;
+ if(!transit){
+   paintLight(now);
+   planetFrame(now);
+ }
  if(!ready)start();
  if(!busy && (resize||now-last>30)){
     last=now;
     if(worker){busy=true;worker.postMessage(state(now))}
-    else draw?.(state(now));
-    resize=false;
+    else if(draw?.(state(now))===false&&transit){wake();return}
+    resize=resumed=false;
+ }else if(transit&&worker&&busy){
+    // A previous sky is still in the GPU queue. Give the arrival one pass.
+    wake();return;
  }
- wake();
+ if(!transit)wake();
 }
 function wake(){if(!request)request=requestAnimationFrame(tick)}
 // A paused gallery must still show the correct, stationary planet on selection.
 new MutationObserver(()=>{
   if(reduce.matches||html.classList.contains('paused'))globe.classList.remove('spinning');
-  if(!document.hidden&&sceneId!==camera().scene)paintLight(performance.now(),true);
+  if(!document.hidden&&sceneId!==camera().scene){
+    last=0;paintLight(performance.now(),true);
+  }
   wake();
 }).observe(html,{attributes:true,attributeFilter:['data-world','data-page']});
 new MutationObserver(wake).observe(html,{attributes:true,attributeFilter:['class']});
