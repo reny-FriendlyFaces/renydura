@@ -698,8 +698,66 @@ function asteroid(pen,x,y,r,angle,shape,alpha){
  }
  pen.restore();
 }
-function meteors(pen,t,travel=0){
- spiral(pen,t,travel);
+// Change the source behind the asteroid belt with the active portfolio filter.
+// Keep a snapshot of the blend so a flight started mid-dissolve stays continuous.
+const sampleFilters=document.querySelector('#work-samples .filters');
+let sampleGroup='all',previousGroup='all',sampleChange=0;
+function syncSamples(){
+ if(html.dataset.page!=='work-samples')return;
+ const group=sampleFilters.querySelector('[aria-pressed=true]')?.dataset.filter||'all';
+ if(group!==sampleGroup){
+   previousGroup=sampleGroup;sampleGroup=group;
+   sampleChange=sceneId===3?sceneClock:-1;
+ }
+ if(!document.hidden)paintLight(performance.now(),true);
+}
+new MutationObserver(syncSamples).observe(sampleFilters,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+function exposure(){
+ const mix=reduce.matches||html.classList.contains('paused')?1:ease((sceneClock-sampleChange)/.58);
+ return {group:sampleGroup,previous:previousGroup,mix};
+}
+function starfield(pen,t,bank,group){
+ const disk=window.galaxies?.sampleField(group);
+ if(!disk){spiral(pen,t,bank);return}
+ const ring=group==='operations',pair=group==='marketing';
+ const angle=pair ? .063*t : ring ? .088*t : -.067*t;
+ const pitch=(ring?.48:pair?.46:.43)+.026*Math.sin(t*.16)+bank*.39;
+ // Keep the luminous outer ridge off the caption on a narrow phone.
+ const radius=(ring?303:pair?334:344)*(innerWidth<=580?.87:1);
+ const light=ring?tide:pair?'255,145,177':'179,153,255';
+ pen.save();
+ pen.globalCompositeOperation='lighter';
+ pen.rotate((ring?-.32:pair?-.46:.23)+.042*Math.cos(t*.11));
+ pen.save();pen.scale(1,pitch);pen.rotate(angle);
+ pen.drawImage(disk,-radius,-radius,2*radius,2*radius);
+ pen.restore();
+ halo(pen,0,0,109,light,.21);halo(pen,0,0,54,warm,.44);
+ for(const [a,b,c,d] of motes){
+   let theta=tau*a+angle+t*.021*(.6-b);
+   let r=.085+.74*b;
+   if(ring)r=.59+(c+b-1)*.1;
+   if(pair){
+     r*=.48;
+   }else if(!ring){
+     theta=angle-2.62*Math.log((Math.max(.31,r)+.08)/.388)+(a>.5?Math.PI:0)+(c-.5)*.8;
+   }
+   const off=a>.5?1:-1;
+   const x=radius*(r*Math.cos(theta)+(pair?.406*off*Math.cos(angle+.26):0));
+   const y=radius*(r*Math.sin(theta)+(pair?.406*off*Math.sin(angle+.26):0))*pitch+(c+d-1)*9;
+   pen.fillStyle=ink(d>.4?light:warm,(1-r)*(.34+.62*d));
+   dustPoint(pen,x,y,(.54+1.62*d*d)/(1+bank**3*2.7),bank);
+ }
+ pen.restore();
+}
+function meteors(pen,t,travel=0,view=exposure()){
+ const alpha=pen.globalAlpha;
+ if(view.mix<1&&view.previous!==view.group){
+   pen.globalAlpha=alpha*(1-view.mix);
+   starfield(pen,t,travel,view.previous);
+   pen.globalAlpha=alpha*view.mix;
+ }
+ starfield(pen,t,travel,view.group);
+ pen.globalAlpha=alpha;
  pen.translate(0,29);pen.rotate(.322);
  for(const [a,b,c,d] of motes){
    const phase=(a+t*(.014+.03*b))%1;
@@ -926,7 +984,7 @@ function orbitPass(){
    ctx.scale(1,.034);halo(ctx,0,0,d*.42,warm,power);
  };
 }
-function starFlight(ctx,scene,t,u,unit,w,h){
+function starFlight(ctx,scene,t,u,unit,w,h,view){
  const d=Math.hypot(w,h);
  // At the closest pass, make the subject fill the same fraction of the
  // screen on tall phones and wide monitors. Each scene has its own path.
@@ -937,7 +995,7 @@ function starFlight(ctx,scene,t,u,unit,w,h){
  }else if(scene===3){
    const k=unit*(d/(125*unit))**(u**1.27);
    ctx.rotate(u*.86);ctx.scale(k,k);
-   meteors(ctx,t+u*.57,u);
+   meteors(ctx,t+u*.57,u,view);
  }else if(scene===4){
    const k=unit*(d/(110*unit))**(u**1.28);
    ctx.rotate(.48*u);ctx.scale(k,k);ctx.translate(-184*u,98*u);
@@ -987,7 +1045,7 @@ function capture(){
  }
  const [x,y]=scene===1?planetPose():[cx,cy];
  const planet=scene===1?orbitPass():null;
- const time=sceneClock;
+ const time=sceneClock,view=scene===3?exposure():null;
  const duration=[0,1160,1080,1170,1020,1100,1070][scene];
  return {scene,x,y,duration,paint(ctx,p,w,h){
    const u=Math.min(1,p/.65),steer=ease(p/.48);
@@ -997,11 +1055,11 @@ function capture(){
    ctx.translate(ax,ay);
    if(scene!==2&&scene!==3)drift(ctx,scene,p,w,h);
    if(planet)planet(ctx,u,Math.hypot(w,h));
-   else starFlight(ctx,scene,t,u,unit,w,h);
+   else starFlight(ctx,scene,t,u,unit,w,h,view);
    ctx.restore();
  }};
 }
-window.scenery={capture,focus};
+window.scenery={capture,focus,refresh:syncSamples};
 
 const state=now=>({now,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,resize,x,y,...camera()});
 function tick(now){
