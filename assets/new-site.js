@@ -44,37 +44,79 @@ function updateTime(){
 updateTime();
 setInterval(updateTime, 15000);
 
-all('.paths').forEach((group, index)=>{
-  const items = all('article',group);
-  const choose = i => items.forEach((article,j)=>{
-    article.classList.toggle('chosen',i===j);
-    $('button',article).setAttribute('aria-expanded',String(i===j));
-    const panel=$('.service-copy',article);
-    panel.hidden = i!==j;
-    const art=$('.art',article);
-    if(art) art.hidden = i!==j;
-  });
-  items.forEach((item,i)=>{
-    const heading=$('h2',item), panel=$('.service-copy',item);
-    panel.id='panel-'+index+'-'+i;
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.setAttribute('aria-controls',panel.id);
-    btn.append(...heading.childNodes);
-    btn.insertAdjacentHTML('beforeend',symbol('next'));
-    heading.append(btn);
-    btn.onclick=()=>{
-      choose(i);
-      if(innerWidth<=800 && btn.getBoundingClientRect().top<$('.mast').offsetHeight)
-        btn.scrollIntoView({block:'start'});
-    };
-    btn.onkeydown=e=>{
-      const next={ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,Home:0,End:items.length-1}[e.key];
-      if(!Number.isInteger(next)) return;
-      e.preventDefault();choose(next);$('button',items[next]).focus();
-    };
-  });
-  choose(0);
+// Links work on an ordinary HTTP request. In the enhanced view, navigation
+// changes only the active section, keeping the player and canvases alive.
+const searchPages=window.portfolioPages||{};
+const pathKeys=new Map(Object.entries(searchPages).map(([key,item])=>[new URL(item.page.url).pathname.slice(1),key]));
+const linked=new Map(all('a[data-route]').map(a=>[a.dataset.route,a.getAttribute('href')]));
+const schema=$('#profile-data'),graph=JSON.parse(schema.textContent);
+for(const [key,path] of linked){
+  if(path!=='./'&&!path.includes('#'))pathKeys.set(path.replace(/\.html$/,''),key);
+}
+const pathKey=()=>pathKeys.get(location.pathname.split('/').pop().replace(/\.html$/,''))||'home';
+const keyOf=a=>a.dataset.route||a.hash.slice(1);
+const address=key=>location.protocol==='file:'?'#'+key:linked.get(key)||'#'+key;
+function updateSearch(route,part){
+  const record=searchPages[route+'/'+part]||searchPages[route]||searchPages.home;
+  if(!record){document.title=routes[route]+' — Reny T. Dura Jr.';return}
+  const {page}=record;
+  document.title=route==='galaxies'?'Tool galaxies — Reny T. Dura Jr.':page.name;
+  if(graph['@graph'].at(-1).url===page.url)return;
+  $('link[rel="canonical"]').href=page.url;
+  $('meta[property="og:url"]').content=page.url;
+  for(const tag of all('meta[property="og:title"],meta[name="twitter:title"]'))tag.content=page.name;
+  for(const tag of all('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]'))tag.content=page.description;
+  graph['@graph'][graph['@graph'].length-1]=page;
+  schema.textContent=JSON.stringify(graph);
+}
+const catalogue=$('.paths');
+const paths=all('.path',catalogue);
+const serviceHeading=$('#services-title');
+function showService(part,focus){
+  const selected=paths.find(item=>item.id==='services/'+part)||paths[0];
+  const record=searchPages['services/'+part];
+  if(record)serviceHeading.textContent=record.heading;
+  else serviceHeading.innerHTML='How I can <em>help</em>';
+  for(const item of paths){
+    const shown=item===selected;
+    item.classList.toggle('chosen',shown);
+    const link=$('h2 a',item);
+    link.setAttribute('aria-expanded',String(shown));
+    if(shown&&part)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+    $('.service-copy',item).hidden=!shown;
+  }
+  const control=$('h2 a',selected);
+  if(focus)control.focus({preventScroll:true});
+  // On a phone, show the service chosen in search directly below the
+  // page heading. Keep tab order and arrow-key order the same.
+  if(!focus){
+    paths.sort((a,b)=>a.dataset.position-b.dataset.position);
+    if(part&&innerWidth<=800)paths.unshift(...paths.splice(paths.indexOf(selected),1));
+    catalogue.append(...paths);
+  }
+  if(part&&focus&&innerWidth<=800){
+    const rect=control.getBoundingClientRect();
+    if(rect.top<$('.mast').offsetHeight||rect.bottom>innerHeight*.58)control.scrollIntoView({block:'start'});
+  }
+}
+paths.forEach((item,i)=>{
+  item.dataset.position=i;
+  const link=$('h2 a',item),panel=$('.service-copy',item);
+  panel.id='service-panel-'+i;
+  link.setAttribute('aria-controls',panel.id);
+  link.onkeydown=e=>{
+    const i=paths.indexOf(item);
+    const n={ArrowDown:(i+1)%paths.length,ArrowUp:(i+paths.length-1)%paths.length,Home:0,End:paths.length-1}[e.key];
+    if(!Number.isInteger(n)){
+      if(e.key===' '){e.preventDefault();link.click()}
+      return;
+    }
+    e.preventDefault();
+    // Arrow keys preview the next panel without filling browser history.
+    history.replaceState(null,'',address(paths[n].id));
+    navigate();
+  };
 });
 
 // Page content stays in the document. Each selector references an existing article.
@@ -943,16 +985,16 @@ function transition(route,change){
 let current='';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function navigate(initial=false){
-  let hash=location.hash.slice(1);
+  let hash=location.hash.slice(1)||pathKey();
   if(Object.hasOwn(legacy,hash)){
-    hash=legacy[hash];history.replaceState(null,'','#'+hash);
+    hash=legacy[hash];history.replaceState(null,'',address(hash));
   }
   let [route,part]=hash.split('/');
   if(!Object.hasOwn(routes,route))route='home';
   // A wormhole visit creates the history entry. Restoring that entry
   // works on reload, Back and Forward without a second menu destination.
   if(route==='galaxies'&&!history.state?.wormhole){
-    history.replaceState(null,'','#home');route='home';part='';hash='home';
+    history.replaceState(null,'',address('home'));route='home';part='';hash='home';
   }
   if(viewer.open)viewer.close();
   if(!initial){finishHeader();endIntro()}
@@ -961,11 +1003,11 @@ function navigate(initial=false){
   const change=()=>{
     current=route;html.dataset.page=route;
     all('.page').forEach(p=>p.hidden=p.id!==route);
-    all('.mast a[href^="#"]').forEach(a=>{
-      if(a.hash==='#'+route)a.setAttribute('aria-current','page');
+    all('.mast a[data-route]').forEach(a=>{
+      if(keyOf(a)===route)a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     });
-    document.title=route==='home'?'Reny T. Dura Jr. — '+routes.home:routes[route]+' — Reny T. Dura Jr.';
+    updateSearch(route,part);
     delete html.dataset.world;
     galleries.get(route)?.(part);
     if(route==='contact' && part && all('option',service).some(o=>o.value===part)){
@@ -974,10 +1016,11 @@ function navigate(initial=false){
     if(route==='about')topic(part,same);
     if(route==='galaxies')window.galaxies.show(part,initial);
     else window.galaxies.hide();
-    if(!(same&&route==='about')){
+    if(!(same&&(route==='about'||route==='services'&&part))){
       if(!initial&&!(same&&route==='galaxies'))$('#'+route+'-title').focus({preventScroll:true});
       window.scrollTo(0,0);
     }
+    if(route==='services')showService(part,same&&!!part);
     if(route!=='newsletters')all('.inbox iframe').forEach(f=>f.remove());
     if(route==='home')enterHome(initial&&!hash || initial&&hash==='home');
     else wake();
@@ -986,29 +1029,31 @@ function navigate(initial=false){
   if(!initial && !same)transition(route,change);
   else {fromPoint=null;portalTrip=false;change()}
 }
-all('[data-service]').forEach(a=>{if(a.dataset.service)a.href='#contact/'+a.dataset.service});
+// Hash links remain supported in existing bookmarks and local file previews.
 // Give the image decoder the interval between pressing and activating a link.
 document.addEventListener('pointerdown',e=>{
-  const link=e.target.closest('a[href^="#"]');
+  const link=e.target.closest('a[data-route],a.jewel');
   if(!link||e.button!==0)return;
-  const route=link.hash.slice(1).split('/')[0];
+  const route=keyOf(link).split('/')[0];
   if(route==='galaxies')window.galaxies.prepare();
   else window.scenery.prepare(route);
 },{passive:true});
 document.addEventListener('click',e=>{
-  const link=e.target.closest('a[href^="#"]');
+  const link=e.target.closest('a[data-route],a.jewel');
   if(!link||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
-  const destination=link.hash.slice(1).split('/')[0];
+  const destination=keyOf(link).split('/')[0];
   // A general inquiry can follow a service-specific draft. Keep the
   // visitor's text, but let them pick a fresh service before continuing.
   if(link.dataset.service===''){editBrief();service.value=''}
   portalTrip=link.matches('.portal');
   fromPoint=portalTrip?$('.tunnel',link):current==='galaxies'?$('.exit-orbit .tunnel'):current==='home'?jewelFor(destination):$('.wayback',document.getElementById(current));
-  if(location.hash!==link.hash)history.pushState(portalTrip?{wormhole:true,cluster:0}:null,'',link.hash);
+  const target=address(keyOf(link));
+  if(new URL(target,location.href).href!==location.href)history.pushState(portalTrip?{wormhole:true,cluster:0}:null,'',target);
   navigate();
 });
-window.addEventListener('hashchange',()=>navigate());
+// popstate covers both pathname changes and fragment history entries.
+window.addEventListener('popstate',()=>navigate());
 html.classList.add('js');
 navigate(true);
 html.classList.remove('await-opening','routing');

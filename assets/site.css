@@ -379,10 +379,10 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
 .paths{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:0 var(--gap)}
 .path{display:contents}
 .path h2{grid-column:1}
-.path h2 button{display:flex;width:100%;text-align:left;align-items:center;border-bottom:var(--rule);gap:18px;padding:clamp(14px,1.94svh,26px) 0;font:400 clamp(1.3rem,1.84vw,2rem)/1.25 var(--display);letter-spacing:-.035em}
+.path h2 a{display:flex;width:100%;text-align:left;align-items:center;border-bottom:var(--rule);gap:18px;padding:clamp(14px,1.94svh,26px) 0;font:400 clamp(1.3rem,1.84vw,2rem)/1.25 var(--display);letter-spacing:-.035em}
 .path h2 .icon:first-child{width:24px;height:24px;color:var(--jade)}
 .path h2 .icon:last-child{margin-left:auto;width:21px}
-.path.chosen h2 button{color:var(--gold)}
+.path.chosen h2 a{color:var(--gold)}
 .service-copy{grid-area:1/2/10/3;padding:clamp(30px,4vw,68px);background:linear-gradient(115deg,#0e2825e0,#061616ca);backdrop-filter:blur(10px)}
 .service-copy h3{font-size:clamp(2.1rem,3.25vw,4.2rem)}
 .service-copy .tools{padding-top:20px;border-top:var(--rule)}
@@ -455,7 +455,7 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  .sites .switches button{font-size:.92rem}
  .award-index .filters{gap:18px}
  .paths{grid-template-columns:43% 1fr}
- .path h2 button{gap:10px}
+ .path h2 a{gap:10px}
  .service-copy{padding:26px}
  .contact{gap:4%}
 }
@@ -516,7 +516,7 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  .award{width:100%;padding:6px}
  .awards .info{margin-top:14px}
  .paths{display:block}
- .path h2 button{min-height:64px;font-size:1.47rem}
+ .path h2 a{min-height:64px;font-size:1.47rem}
  .service-copy{margin-bottom:14px}
  .service-copy h3{font-size:1.9rem}
  .contact-info h1{font-size:clamp(3rem,11vw,4.8rem)}
@@ -549,8 +549,8 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  .motion .replay{justify-content:center;gap:0}
  .motion .replay span{display:none}
  .motion .pause{width:32px}
- .path button .icon:first-child{width:24px}
- .path h2 button{gap:12px}
+ .path h2 a .icon:first-child{width:24px}
+ .path h2 a{gap:12px}
  .js .service-copy,.desk{padding:22px}
  .fields{display:block}
  .filters{justify-content:space-between;font-size:.93rem;column-gap:10px}
@@ -587,7 +587,7 @@ body:has(#viewer[open]) .world,body:has(#viewer[open]) .world:before{animation-p
  h1{font-size:clamp(2.2rem,9.5vw,3.1rem)}
  .links a.btn{min-height:44px;padding:9px 14px}
  .links{gap:6px 15px}
- .path h2 button{font-size:1.32rem}
+ .path h2 a{font-size:1.32rem}
  .paths .proof{gap:4px 12px}
  .gallery-foot{gap:2px}
  .exhibit{gap:18px}
@@ -1086,9 +1086,26 @@ html:not([data-page=home]) .page-head h1,.contact-info h1,.contact-info p,.g-too
 #about .current-job .job-tools{color:var(--jade);font-size:clamp(.94rem,1.05vw,1.08rem);line-height:1.5;margin-top:11px}
 #about .current-job strong{line-height:1.5}
 @media(min-width:801px) and (max-height:820px){
- .path h2 button{padding-block:clamp(10px,1.55svh,14px)}
+ .path h2 a{padding-block:clamp(10px,1.55svh,14px)}
 }
 
 @media (max-width:420px), (max-height:520px) and (max-width:960px){
  .current-employer .employment-type{display:none}
+}
+
+/* Service links double as the panel selector and a permanent share URL. */
+.path h2 a{scroll-margin-top:2px}
+.path h2 a:is(:hover,:focus-visible){color:var(--jade)}
+.scope{margin:0 0 18px}
+.scope summary{font:600 1rem/1.45 "Hanken Grotesk",sans-serif;letter-spacing:normal;color:var(--jade);padding:.45em 0}
+.scope summary:hover{text-decoration:underline;text-underline-offset:.25em}
+.scope p{font-size:1rem;margin:12px 0}
+.service-copy .tools{margin:0 0 10px}
+@media(max-width:800px){.scope summary{padding:.7em 0}.service-copy .tools{margin-bottom:10px}}
+
+.offer a{color:var(--ivory);text-decoration:underline;text-decoration-color:#9dcec670;text-underline-offset:.17em;text-decoration-thickness:1px}
+.offer a:is(:hover,:focus-visible){color:var(--gold);text-decoration-color:currentColor}
+@media(max-width:800px){
+ .js #services .path:first-child.chosen .service-copy{margin-top:8px}
+ .js #services .path:first-child.chosen .service-copy h3{font-size:clamp(1.55rem,6.5vw,2rem)}
 }
