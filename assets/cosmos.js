@@ -388,7 +388,12 @@ void main(){
   float r=dot(xy,xy);
   vec2 st=atlas(xy);
   vec3 limb=texture(maps,st).rgb;
-  if(r>=.998){ color=vec4(limb,1.); return; }
+  // Emit premultiplied coverage, including the atmosphere. Nothing
+  // outside this globe can be carried into a browser snapshot.
+  if(r>=.998){
+    float cover=1.-smoothstep(.998,1.062,r);
+    color=vec4(limb*cover,cover); return;
+  }
   vec3 n=vec3(xy,sqrt(1.-r));
   n.xy=turn(tilt)*n.xy;
   n.xz=turn(angle)*n.xz;
@@ -403,7 +408,7 @@ void main(){
   color=vec4(mix(lit,limb,smoothstep(.88,.998,r)),1.);
 }`;
 function planetRenderer(surface,image){
- const gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'});
+ const gl=surface.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,powerPreference:'low-power'});
  if(!gl)throw Error('Use CSS planet');
  const {p,u}=compile(gl,quad,globeFragment);
  gl.useProgram(p);
@@ -615,8 +620,13 @@ function sun(pen,atlas,x,y,r,t,blue){
  }else halo(pen,0,0,r*1.4,tone,.97);
  pen.scale(1,.016);halo(pen,0,0,6*r,tone,.64);pen.restore();
 }
+// At flyby magnification a point can cover several display pixels.
+function dustPoint(pen,x,y,size,travel){
+ if(!travel){pen.fillRect(x,y,size,size);return}
+ pen.beginPath();pen.arc(x,y,size*.54,0,tau);pen.fill();
+}
 function binary(pen,t,travel=0){
- const atlas=radiance(2,'assets/space/binary.webp');
+ const atlas=radiance(2,'assets/space/binary.webp?v=soft-limbs');
  const phase=.116*t+.16,dx=112*Math.cos(phase),dy=57*Math.sin(phase);
  pen.rotate(-.21+.036*Math.sin(.072*t));
  pen.globalCompositeOperation='lighter';
@@ -628,7 +638,7 @@ function binary(pen,t,travel=0){
    const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.31+21*(c+d-1);
    const s=(.44+1.28*d*d)/(1+travel**3*5);
    pen.fillStyle=ink(x<0?warm:ice,.13+.49*d*d);
-   pen.fillRect(x,y,s,s);
+   dustPoint(pen,x,y,s,travel);
  }
  pen.save();
  pen.rotate(Math.atan2(dy,dx));
@@ -647,7 +657,7 @@ function binary(pen,t,travel=0){
  sun(pen,atlas,dx*1.23,dy*1.23,23-1.1*Math.sin(phase),-t,true);
 }
 function spiral(pen,t,bank=0){
- const disk=radiance(3,'assets/space/spiral.webp');
+ const disk=radiance(3,'assets/space/spiral.webp?v=soft-limbs');
  pen.save();
  pen.globalCompositeOperation='lighter';
  pen.rotate(-.325+.032*Math.sin(t*.11));
@@ -665,7 +675,7 @@ function spiral(pen,t,bank=0){
    const az=angle+2.85*Math.log(.055+r)+(a>.5?Math.PI:0)+(c-.5)*.83+t*.014*(.45/r-1);
    const x=radius*r*Math.cos(az),y=radius*r*Math.sin(az)*pitch+(a+d-1)*13;
    const s=(.4+1.9*d*d)/(1+bank**3*2.7);
-   pen.fillStyle=ink(d>.54?ice:warm,(1-r)*(.25+.62*d));pen.fillRect(x,y,s,s);
+   pen.fillStyle=ink(d>.54?ice:warm,(1-r)*(.25+.62*d));dustPoint(pen,x,y,s,bank);
  }
  pen.restore();
 }
@@ -700,7 +710,7 @@ function meteors(pen,t,travel=0){
    const alpha=.45+.52*d;
    if(r<2.4){
      pen.fillStyle=ink(c>.43?warm:ice,alpha*.83);
-     pen.fillRect(x*depth,y*depth,r,r);continue;
+     dustPoint(pen,x*depth,y*depth,r,travel);continue;
    }
    asteroid(pen,x*depth,y*depth,r,c*10+(t+travel*4)*(b-.5)*.84,rocks[Math.floor(c*rocks.length)],alpha);
  }
@@ -883,7 +893,14 @@ function orbitPass(){
  const texture=document.createElement('canvas');
  if(n){
    texture.width=texture.height=n;
-   texture.getContext('2d').drawImage(image,sx,sy,n,n,0,0,n,n);
+   const tilePen=texture.getContext('2d');
+   tilePen.drawImage(image,sx,sy,n,n,0,0,n,n);
+   // Feather the actual pixels before rotating or magnifying the tile.
+   // This works for both WebGL and the original four-world atlas.
+   const rim=tilePen.createRadialGradient(n/2,n/2,n*.433,n/2,n/2,n*.442);
+   rim.addColorStop(0,'#fff');rim.addColorStop(1,'#fff0');
+   tilePen.globalCompositeOperation='destination-in';tilePen.fillStyle=rim;
+   tilePen.fillRect(0,0,n,n);
  }
  return (ctx,u,d)=>{
    // Follow the lit upper limb. The planet drops below the lens as the
@@ -894,7 +911,6 @@ function orbitPass(){
    const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
    ctx.translate(-orbit*dx,-orbit*dy);
    ctx.save();ctx.rotate(tilt+u*.24);
-   ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.clip();
    if(n)ctx.drawImage(texture,-side*.5,-side*.5,side,side);
    else moon(ctx,0,0,r,tide);
    ctx.restore();
@@ -973,7 +989,7 @@ function capture(){
  const planet=scene===1?orbitPass():null;
  const time=sceneClock;
  const duration=[0,1160,1080,1170,1020,1100,1070][scene];
- return {scene,x,y,duration,blend:scene===2||scene===3,paint(ctx,p,w,h){
+ return {scene,x,y,duration,paint(ctx,p,w,h){
    const u=Math.min(1,p/.65),steer=ease(p/.48);
    const ax=mix(x,w*.50,steer),ay=mix(y,h*.47,steer);
    const t=time+duration*.001*p;

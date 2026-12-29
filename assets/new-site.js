@@ -879,10 +879,7 @@ function transition(route,change){
  html.style.setProperty('--duration',duration+'ms');
  html.style.setProperty('--origin',departure.map(n=>n+'px').join(' '));
  html.dataset.effect=effect;
- if(scene){
-   html.dataset.launch=previous;
-   html.style.setProperty('--sky-blend',scene.blend?'screen':'normal');
- }
+ if(scene)html.dataset.launch=previous;
  if(effect!=='fade')window.flight.begin();
  const retiring=(effect==='return'||pose)?document.getElementById(previous):null;
  retreating=retiring;

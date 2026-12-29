@@ -269,9 +269,9 @@ h1{font-size:clamp(3.2rem,5.1vw,5.9rem);font-variation-settings:"opsz" 35}
 [data-world=atlas],[data-world=marketing]{--sphere:100% 0%}
 [data-world=tako],[data-world=systems],[data-world=dict]{--sphere:0% 100%}
 [data-world=tours],[data-world=coursera]{--sphere:100% 100%}
-.world{display:none;position:absolute;aspect-ratio:1;width:clamp(304px,28vw,540px);left:55%;top:calc(var(--bar) - min(1vw,18px));pointer-events:none;opacity:.83;mix-blend-mode:screen;border-radius:50%;mask-image:linear-gradient(#000 13%,#0009 44%,transparent 72%);animation:world-drift 21s ease-in-out infinite}
+.world{display:none;position:absolute;aspect-ratio:1;width:clamp(304px,28vw,540px);left:55%;top:calc(var(--bar) - min(1vw,18px));pointer-events:none;opacity:.83;border-radius:50%;mask-image:linear-gradient(#000 13%,#0009 44%,transparent 72%);animation:world-drift 21s ease-in-out infinite}
 .world:before,.world canvas{position:absolute;inset:0;width:100%;height:100%}
-.world:before{content:"";background:url(space/worlds.webp) var(--sphere,0% 0%)/200% 200% no-repeat;animation:world-turn 19s ease-in-out infinite alternate}
+.world:before{content:"";mask-image:radial-gradient(circle closest-side,#000 86%,transparent 90%);background:url(space/worlds.webp) var(--sphere,0% 0%)/200% 200% no-repeat;animation:world-turn 19s ease-in-out infinite alternate}
 .world canvas,.world.spinning:before{display:none}
 .world.spinning canvas{display:block}
 @keyframes world-drift{
@@ -765,6 +765,8 @@ html[data-effect]:not([data-effect=fade]) .mast{view-transition-name:bar}
 /* Direct travel. Separate the outgoing copy from the sky, draw its moving
    subject once, then let the incoming sky settle ahead of its copy. */
 html[data-launch] .celestial{view-transition-name:lens}
+/* Leave the gallery frame behind before the camera moves through the sky. */
+html[data-launch] :is(.media,.inbox){border-color:transparent;box-shadow:none}
 html[data-launch=websites] .world{view-transition-name:planet}
 ::view-transition-old(planet){display:none}
 [data-effect=crossing]:not([data-launch]) .page:not([hidden]){view-transition-name:approach}
@@ -779,11 +781,10 @@ html[data-launch=websites] .world{view-transition-name:planet}
 [data-effect=crossing]::view-transition-old(root){animation-name:leave-sky}
 [data-effect=crossing]::view-transition-new(root){animation-name:enter-sky}
 [data-effect=crossing]::view-transition-new(bar){animation:pass-light var(--duration) linear both}
-[data-effect=crossing]::view-transition-group(flight){mix-blend-mode:var(--sky-blend)}
 [data-effect=crossing]::view-transition-new(flight){animation:fly-past var(--duration) linear both}
 @keyframes clear-deck{
- 0%{opacity:1;transform:none;animation-timing-function:ease-in}
- 21%,100%{opacity:0;transform:scale(1.12)}
+ 0%{opacity:1;transform:none;animation-timing-function:ease-out}
+ 16%,100%{opacity:0;transform:scale(1.047)}
 }
 @keyframes leave-sky{
  0%{opacity:1;transform:none;animation-timing-function:ease-in}
@@ -1009,7 +1010,6 @@ html.js:is(:not([data-page]),[data-page=home],[data-page=newsletters],[data-page
   background:url(space/first-light.webp) 67% center/cover no-repeat;height:auto;mask-image:none;opacity:.65
 }
 html[data-page=home] .celestial{mask-image:none}
-html:is([data-page=newsletters],[data-page=work-samples]) .celestial{mix-blend-mode:screen}
 html[data-page=home] .cosmos .dust{
   background:linear-gradient(0deg,#020b0ded,#020b0db0 5%,#020b0d42 11%,#020b0d00 17%),linear-gradient(90deg,#021011da,#02111366 35%,transparent 68%)
 }
