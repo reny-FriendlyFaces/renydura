@@ -5,13 +5,23 @@
 const room=document.getElementById('opening'), field=room.querySelector('canvas');
 const c=field.getContext('2d',{alpha:true,willReadFrequently:true}),dust=room.querySelector('.dust');
 const sky=room.querySelector('.universe'),signature=room.querySelector('.signature');
+const role=signature.querySelector('.signature-role');
 const labels=[...room.querySelectorAll('.star-name')];
+// Leave the finished prism on screen while the professional title resolves.
+const duration=17.4,arrival=duration-1.2,assembly=11.2;
 const {sin,cos,min,max,pow,PI}=Math;
 const clamp=x=>max(0,min(1,x));
 function ease(a,b,t){const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const pulse=(t,at,width)=>Math.exp(-(((t-at)/width)**2));
 const opacity=(el,n)=>{const value=n.toFixed(3);if(el.style.opacity!==value)el.style.opacity=value};
 
+// The 4.6s prism animation settles at 3.2s. Hold that pose through
+// the credit, then let the last 1.4s of camera movement lead into Home.
+function prismProgress(t){
+  const build=min(t-assembly,3.2);
+  const push=max(0,t-(duration-1.4));
+  return clamp((build+push)/4.6);
+}
 const cues=[[.24,3.76],[3.82,7.59],[7.65,11.98]];
 const cards=[...room.querySelectorAll('.story-card')].map((el,i)=>{
   const [start,end]=cues[i],words=[];
@@ -39,9 +49,12 @@ function titles(t){
       span.style.filter=u?'blur('+(u*.115)+'em)':'none';
     }
   }
-  const rise=ease(12.72,13.87,t),fall=ease(14.38,15.12,t);
+  const rise=ease(12.55,13.57,t),credit=ease(13.02,13.92,t);
+  const fall=ease(arrival-.69,arrival+.03,t);
   opacity(signature,rise*(1-fall));
   signature.style.transform='translateY('+(16*(1-rise)+7*fall)+'px) scale('+(1-.05*(1-rise))+')';
+  opacity(role,credit);
+  role.style.transform='translateY('+(8*(1-credit))+'px)';
 }
 let w,h,px,unit,small,cx,cy,stars,gas,warm,cool,flare;
 function resize(){
@@ -185,7 +198,7 @@ function constellation(t){
 }
 function paint(t){
   titles(t);
-  opacity(sky,1-ease(14.6,15.79,t));
+  opacity(sky,1-ease(arrival,duration,t));
   const flash=pulse(t,1.17,.34),light=pulse(t,5.62,.59),join=pulse(t,12.19,.42);
   opacity(dust,(.08*flash+.86*ease(.66,3.82,t)+light*.11-.27*ease(6.05,8.44,t))*(1-.62*ease(11.23,13.7,t)));
   dust.style.transform='scale('+(1+.016*t+.14*ease(10.95,12.44,t))+') rotate('+(-1.8+.32*t)+'deg)';
@@ -210,5 +223,5 @@ function stop(){
   field.width=field.height=1;
   gas=stars=null;
 }
-window.firstLight={start,paint,stop};
+window.firstLight={start,paint,stop,duration,arrival,assembly,prismProgress};
 })();

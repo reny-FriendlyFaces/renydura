@@ -473,7 +473,8 @@ $('#copy').onclick=async()=>{
 // Lazy loading keeps direct project links independent of the WebGL bundle.
 const stage=$('.stage'),emblem=$('.emblem'),canvas=$('#prism'),opening=$('#opening'),pause=$('.pause');
 let model,loading,fallback=false,activeFrame=0,visible=true,paused=false,last=0,elapsed=0,started=0;
-const filmLength=15.8,assembly=11.2,track=$('#opening .track');
+const {duration:filmLength,assembly,arrival}=window.firstLight||{};
+const track=$('#opening .track');
 let filmFrame=0,heldAt=null,screenSize=0,limit=1440,slow=0;
 const filmTime=(now=performance.now())=>Math.max(0,((heldAt??now)-started)*.001);
 const jewels=all('.jewel'),pauseAll=$('.pause-all');
@@ -539,7 +540,7 @@ function frame(now){
     }
     last=now;
     if(!opening.open)elapsed+=Math.min(diff,90)*.001;
-    const progress=opening.open?Math.max(0,Math.min(1,(filmTime(now)-assembly)/(filmLength-assembly))):1;
+    const progress=opening.open?window.firstLight.prismProgress(filmTime(now)):1;
     if(screenSize>0){
       if(!opening.open && !moving && !$('.jewel:focus-visible, .jewel:active') && !(hover.matches && $('.jewel:hover')))orbitTime+=Math.min(diff,90)*.001;
       if(!opening.open)window.flight.preview(now);
@@ -771,7 +772,7 @@ function runIntro(now){
   if(t<assembly+1.9)emblem.style.opacity=String(Math.min(1,Math.max(0,(t-assembly-.62)/1.09)));
   else if(emblem.style.opacity!=='1')emblem.style.opacity='1';
   window.firstLight.paint(t);
-  if(t>=filmLength-1.2&&!opening.classList.contains('entering')){
+  if(t>=arrival&&!opening.classList.contains('entering')){
     // Match the composited camera's last frame to the actual home position.
     const start=emblem.getBoundingClientRect();
     const end=stage.getBoundingClientRect();

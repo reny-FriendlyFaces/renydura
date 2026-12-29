@@ -143,8 +143,24 @@ dialog::backdrop{background:#02100ee8}
 #opening .universe:after{background:linear-gradient(transparent 46%,#02090da6 69%,#03090baa 85%,#0008)}
 #origin-field{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 #opening .emblem{width:min(72vw,56svh,660px);left:50%;top:43%;pointer-events:none;z-index:1;opacity:0}
-#opening .signature{position:absolute;z-index:2;top:calc(43% + min(36vw,28svh,330px) + 6px);left:0;width:100%;text-align:center;color:var(--ivory);font-size:clamp(1.5rem,min(9.5vw,8.4svh),4.6rem);letter-spacing:-.03em;opacity:0}
+#opening .signature{position:absolute;z-index:2;top:calc(43% + min(36vw,28svh,330px));left:0;width:100%;text-align:center;color:var(--ivory);font-size:clamp(1.5rem,min(9.5vw,8.4svh),4.6rem);letter-spacing:-.03em;opacity:0}
+#opening .signature-name{display:block}
 #opening .signature em{color:var(--gold)}
+#opening .signature-role{display:block;margin-top:clamp(7px,1.75svh,20px);font:450 clamp(1rem,min(2.28vw,2.25svh),1.5rem)/1.4 "Hanken Grotesk",Arial,sans-serif;letter-spacing:.046em;color:#e6efeb;opacity:0}
+#opening .signature-divider{margin:0 .25em;color:var(--gold)}
+#opening .signature-focus{color:var(--jade)}
+@media(max-width:720px){
+ #opening .signature-role{font-size:clamp(.9rem,4.05vw,1.15rem);letter-spacing:.035em}
+ #opening .signature-divider{display:none}
+ #opening .signature-focus{display:block;margin-top:.1em}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #opening .signature{top:67%}
+ #opening .signature-role{margin-top:1.35svh;font-size:clamp(.8rem,3.85svh,1rem);line-height:1.23;letter-spacing:.025em}
+}
+@media(max-height:380px) and (min-width:490px){
+ #opening .signature-divider,#opening .signature-focus{display:inline}
+}
 .story-card{position:absolute;z-index:2;top:68%;left:0;width:100%;text-align:center;font:400 clamp(1.1rem,min(5.4vw,6.15svh),5rem)/1.19 var(--display);letter-spacing:-.035em;text-shadow:0 1px 17px #02120f;opacity:0;white-space:nowrap}
 .story-card span,.story-card em{display:block}
 .story-card em{color:#ebd2a7;letter-spacing:-.025em;font-size:1.09em}
