@@ -128,10 +128,15 @@ function gallery(root){
     button.type='button';
     button.setAttribute('aria-label',title);
     const image=$('img',item).cloneNode(false);
-    image.alt='';image.removeAttribute('width');image.removeAttribute('height');image.loading='lazy';
+    image.alt='';image.loading='lazy';
     if(kind==='award')image.src=image.getAttribute('src').replace('proof/','proof/thumb/');
     const label=document.createElement('span');label.textContent=title;
-    button.append(image,label);
+    if(item.dataset.shortTitle){
+      const short=document.createElement('span');
+      short.className='compact-title';short.textContent=item.dataset.shortTitle;
+      label.className='full-title';
+      button.append(image,label,short);
+    }else button.append(image,label);
     if(kind==='email')button.insertAdjacentHTML('beforeend',symbol('next'));
     strip.append(button);
     item.hidden=true;
@@ -427,14 +432,34 @@ function topic(part,focus=false){
 }
 // Inquiry builder. A locally generated draft goes nowhere until a visitor chooses a link.
 const form=$('#brief'), draft=$('#draft'), service=$('#service');
+const required=all('[required]',form);
+function flag(field,invalid){
+  const note=$('#'+field.id+'-error');
+  note.hidden=!invalid;
+  if(invalid){
+    field.setAttribute('aria-invalid','true');
+    field.setAttribute('aria-describedby',note.id);
+  }else{
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+}
+form.addEventListener('input',e=>{
+  if(e.target.matches('[aria-invalid]')&&e.target.value.trim())flag(e.target,false);
+});
 function editBrief(){
+  required.forEach(field=>flag(field,false));
   draft.hidden=true;form.hidden=false;
   $('#copied').textContent='';
 }
 form.onsubmit=e=>{
   e.preventDefault();
-  for(const field of all('[required]',form)){
-    if(!field.value.trim()){field.value='';field.reportValidity();return}
+  const invalid=required.filter(field=>!field.value.trim());
+  required.forEach(field=>flag(field,invalid.includes(field)));
+  if(invalid.length){
+    invalid[0].focus();
+    invalid[0].scrollIntoView({block:'center',behavior:'instant'});
+    return;
   }
   const topic=service.selectedOptions[0].textContent;
   const name=$('#visitor').value.trim(), need=$('#need').value.trim(), timeline=$('#timeline').value.trim();
@@ -457,6 +482,7 @@ form.onsubmit=e=>{
   $('#gmail-link').href='https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to,su:subject,body:message});
   form.hidden=true;draft.hidden=false;$('h2',draft).focus();
 };
+form.noValidate=true;
 $('#edit').onclick=()=>{editBrief();service.focus()};
 $('#copy').onclick=async()=>{
   const text=$('#message'), status=$('#copied');
@@ -805,7 +831,7 @@ opening.oncancel=e=>{e.preventDefault();endIntro()};
 $('#skip').onclick=()=>endIntro();
 $('.replay').onclick=()=>{window.scrollTo(0,0);startIntro()};
 reduce.addEventListener('change',()=>{
-  if(reduce.matches){finishHeader();endIntro();emblem.classList.remove('live')}
+  if(reduce.matches){moving?.skipTransition();finishHeader();endIntro();emblem.classList.remove('live')}
   else if(current==='home')loadScene();
   wake();
 });
@@ -838,17 +864,20 @@ function transition(route,change){
    $('#main').animate?.([{opacity:0},{opacity:1}],{duration:740,easing:'ease-out'});
    return;
  }
- const effect=quiet?'fade':via?(leaving?'outbound':'passage'):previous==='home'?'depart':'return';
+ const pose=previous==='contact'&&route==='home'&&!quiet?window.flight.hole:null;
+ const effect=quiet?'fade':pose?'horizon':via?(leaving?'outbound':'passage'):previous==='home'?'depart':'return';
  let arrival=departure;
- const duration=quiet?740:via?1180:1000;
+ const duration=quiet?740:pose?1200:via?1180:1000;
  html.style.setProperty('--duration',duration+'ms');
  html.style.setProperty('--origin',departure.map(n=>n+'px').join(' '));
  html.dataset.effect=effect;
  if(!quiet)window.flight.begin();
- const retiring=effect==='return'?document.getElementById(previous):null;
+ const retiring=(effect==='return'||pose)?document.getElementById(previous):null;
  if(retiring){
    const bounds=retiring.getBoundingClientRect();
-   html.style.setProperty('--retreat',(departure[0]-bounds.left)+'px '+(departure[1]-bounds.top)+'px');
+   const [x,y]=pose?[pose.x,pose.y]:departure;
+   html.style.setProperty('--retreat',(x-bounds.left)+'px '+(y-bounds.top)+'px');
+   if(pose)html.style.setProperty('--origin',x+'px '+y+'px');
    retiring.style.viewTransitionName='retreat';
  }
  const motion=document.startViewTransition(()=>{
@@ -858,11 +887,15 @@ function transition(route,change){
    if(route==='home')arrival=anchor(jewelFor(previous));
    else if(effect==='return')arrival=anchor($('.wayback',document.getElementById(route)));
    else if(via)arrival=leaving?anchor($('.wayback',document.getElementById(route))):[innerWidth*.5,innerHeight*.49];
+   if(pose){
+     const [x,y]=arrival;
+     html.style.setProperty('--reach',Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+'px');
+   }
    html.style.setProperty('--destination',arrival.map(n=>n+'px').join(' '));
  });
  moving=motion;
  motion.ready.then(()=>{
-   if(!quiet && token===version)window.flight.animate(effect,departure,arrival,duration);
+   if(!quiet && token===version)window.flight.animate(effect,departure,arrival,duration,pose);
  },()=>{});
  const cleanup=()=>{
    retiring?.style.removeProperty('view-transition-name');
@@ -924,6 +957,9 @@ document.addEventListener('click',e=>{
   if(!link||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   const destination=link.hash.slice(1).split('/')[0];
+  // A general inquiry can follow a service-specific draft. Keep the
+  // visitor's text, but let them pick a fresh service before continuing.
+  if(link.dataset.service===''){editBrief();service.value=''}
   portalTrip=link.matches('.portal');
   fromPoint=portalTrip?$('.tunnel',link):current==='galaxies'?$('.exit-orbit .tunnel'):current==='home'?jewelFor(destination):$('.wayback',document.getElementById(current));
   if(location.hash!==link.hash)history.pushState(portalTrip?{wormhole:true,cluster:0}:null,'',link.hash);
@@ -932,5 +968,5 @@ document.addEventListener('click',e=>{
 window.addEventListener('hashchange',()=>navigate());
 html.classList.add('js');
 navigate(true);
-html.classList.remove('await-opening');
+html.classList.remove('await-opening','routing');
 })();

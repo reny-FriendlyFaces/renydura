@@ -18,11 +18,11 @@
 .chart-hire{justify-self:end;min-height:46px;padding:10px 21px;font-size:.95rem}
 .map-stage{position:relative;width:min(93%,1920px);margin:auto;height:100%;min-height:0;touch-action:pan-y pinch-zoom}
 .star-chart{position:absolute;inset:0;pointer-events:none}
-.destination{position:absolute;display:grid;place-items:center;pointer-events:auto;transform:translate(-50%,-50%);isolation:isolate;outline-offset:0;border-radius:50%;width:var(--diam);height:var(--diam);will-change:transform}
+.destination{position:absolute;top:0;left:0;display:grid;place-items:center;pointer-events:auto;transform:translate(-50%,-50%);isolation:isolate;outline-offset:0;border-radius:50%;width:var(--diam);height:var(--diam);will-change:transform}
 .destination:before{content:"";inset:21%;position:absolute;border-radius:100%;border:1px solid #ffe7b29c;opacity:0;scale:.65;transition:scale .45s,opacity .4s}
-.destination:focus-visible{outline:0}
+.destination:focus-visible{outline:2px solid var(--jade);outline-offset:-8px}
 .destination:is(:focus-visible,:hover):before{opacity:1;scale:1}
-.destination:focus-visible:before{border:2px solid #dafff4;box-shadow:0 0 0 4px #042520}
+.destination:focus-visible:before{opacity:0}
 .core-mark{display:block;width:100%;height:100%;fill:url(#pearl-metal) #fff3d6;filter:drop-shadow(0 1px 2px #020b0b) drop-shadow(0 2px 9px #0822259e);overflow:visible}
 .destination .core-mark{width:var(--size);height:var(--size);transition:scale .4s var(--ease)}
 .destination:is(:hover,:focus-visible) .core-mark{scale:1.15}
@@ -165,7 +165,7 @@
 @media(max-width:640px){
  .js #galaxies:not([data-inside]) .atlas-bottom{gap:4px;padding:4px 6px 10px}
  .cluster-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;flex:1;max-width:400px;border:none}
- .cluster-switch button{justify-content:center;max-width:none;min-height:44px;padding:0 1px;font-size:clamp(.8rem,3.6vw,.95rem);border-bottom:var(--rule)}
+ .cluster-switch button{justify-content:center;max-width:none;min-height:44px;padding:0 1px;font-size:clamp(.75rem,3.6vw,.95rem);letter-spacing:-.012em;white-space:nowrap;border-bottom:var(--rule)}
  .cluster-switch button:after{bottom:-1px;height:2px}
  .js #galaxies:not([data-inside]) .travel-step{width:42px;justify-content:center}
 }

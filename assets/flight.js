@@ -63,7 +63,7 @@ function passage(ctx,r,t,small=false){
 let last=0,clock=0;
 function preview(now,still=false,target=mouth){
  const icon=target.getContext('2d');
- if(!icon||(!still&&now-last<67))return;
+ if(!icon||(!still&&now-last<40))return;
  clock+=Math.min(now-last,90)*.001;last=now;
  icon.setTransform(1,0,0,1,95,95);
  icon.clearRect(-95,-95,190,190);
@@ -77,6 +77,154 @@ function wave(x,y,r,alpha){
  for(const [k,c] of [[0,'#6bdcc900'],[.33,'#94dcc818'],[.44,'#cceede31'],[.49,'#fff6d4e0'],[.515,'#ebcb9685'],[.62,'#c48e572d'],[1,'#dcb98f00']])rim.addColorStop(k,c);
  g.globalAlpha=alpha;g.fillStyle=rim;g.fillRect(x-r-w,y-r-w,2*r+2*w,2*r+2*w);
 }
+// The Contact sky and its departure use a single camera. Save the last
+// displayed pose so a click never resets the disk's phase or framing.
+let hole,accretion,tracks;
+function makeTracks(){
+ // Map true disk azimuth and radius to the observer's screen. Light bends
+ // along u'' = 1.5 u² - u, with u in reciprocal Schwarzschild radii.
+ // Integrate once and reuse a small table for all the moving hot filaments.
+ const paths=[],step=Math.PI/140,critical=2.598076;
+ for(let i=0;i<=320;i++){
+   const b=.16+.02*i;
+   const ray=new Float32Array(141);
+   let u=0,v=1/(b*critical);
+   for(let k=1;k<=140;k++){
+     const a=u*(1.5*u-1);
+     u+=step*(v+step*.5*a);v+=.5*step*(a+u*(1.5*u-1));
+     if(u>1){ray.fill(1,k);break}
+     ray[k]=u;
+   }
+   paths.push(ray);
+ }
+ const size=256,angle=8*Math.PI/180;
+ return Array.from({length:30},(_,i)=>{
+   const r=3.08+10.3*(i/30)**1.27;
+   const path=[];
+   for(let j=0;j<size;j++){
+     const t=j*tau/size;
+     const dx=Math.sin(t),dy=Math.sin(angle)*Math.cos(t);
+     const phi=Math.acos(Math.cos(angle)*Math.cos(t))/step;
+     const k=Math.floor(phi),f=phi-k;
+     const at=n=>paths[n][k]*(1-f)+paths[n][k+1]*f;
+     let a=0,b=paths.length-1;
+     while(b-a>1){const m=(a+b)>>1;if(at(m)>1/r)a=m;else b=m}
+     const d=(.16+.02*(a+clamp((at(a)-1/r)/(at(a)-at(b)))))/Math.hypot(dx,dy);
+     path.push([dx*d,dy*d]);
+   }
+   return {path,speed:1.48*(3.08/r)**1.5};
+ });
+}
+function gas(ctx,r,time,bank){
+ ctx.save();ctx.rotate(bank);
+ if(accretion?.naturalWidth)ctx.drawImage(accretion,-6*r,-3*r,12*r,6*r);
+ else{
+   ctx.beginPath();ctx.arc(0,0,r,0,tau);
+   ctx.fillStyle='#010307';ctx.fill();
+   ctx.strokeStyle='#ffdaa6';ctx.lineWidth=r*.021;ctx.stroke();
+ }
+ ctx.globalCompositeOperation='lighter';
+ tracks.forEach(({path,speed},i)=>{
+   for(let j=0;j<4;j++){
+     const s=strands[(i*4+j)%strands.length];
+     const p=(time*speed+s.phase+1.57*j)*256/tau;
+     const start=Math.floor(p),f=p-start;
+     const [x,y]=path[start&255];
+     if(Math.abs(x*r)>innerWidth*1.3||Math.abs(y*r)>innerHeight*1.5)continue;
+     const energy=(.62+.31*Math.sin(s.phase*5+time*1.9))*(1-i/31);
+     ctx.lineWidth=Math.max(.43,r*(.002+.004*s.weight));
+     ctx.strokeStyle=i%6?'#ffd293':'#cef3eb';
+     for(let k=0;k<3;k++){
+       ctx.globalAlpha=energy*(.58-k*.2);
+       ctx.beginPath();
+       for(let l=0;l<=3;l++){
+         const n=start-k*3-l,a=path[n&255],b=path[(n+1)&255];
+         ctx.lineTo((a[0]+f*(b[0]-a[0]))*r,(a[1]+f*(b[1]-a[1]))*r);
+       }
+       ctx.stroke();
+     }
+   }
+ });
+ ctx.restore();
+}
+function contactSky(ctx,t,x,y,unit,repaint){
+ if(!accretion){
+   accretion=new Image();accretion.decoding='async';accretion.onload=repaint;
+   accretion.src='assets/space/accretion.webp';tracks=makeTracks();
+ }
+ const r=innerWidth<=850&&innerHeight>innerWidth*.9?Math.min(31,66*unit):Math.min(69*unit,y*.32);
+ const bank=-.205+.031*Math.cos(t*.23);
+ hole={x,y,r,time:t,bank};
+ gas(ctx,r/unit,t,bank);
+}
+function spark(x,y,r,alpha){
+ if(alpha<=0)return;
+ g.save();g.translate(x,y);g.globalCompositeOperation='lighter';
+ const hot=g.createRadialGradient(0,0,0,0,0,r);
+ for(const [p,c] of [[0,'#fffff9'],[.06,'#fff7ce'],[.17,'#ffe2a4bd'],[.35,'#ffc67748'],[.69,'#f9ab5121'],[1,'#ed9a4700']])hot.addColorStop(p,c);
+ g.fillStyle=hot;
+ for(const [w,h,a] of [[1,1,.88],[2.6,.035,.94],[.055,.81,.75]]){
+   g.save();g.globalAlpha=alpha*a;g.scale(w,h);g.fillRect(-r,-r,2*r,2*r);g.restore();
+ }
+ g.restore();
+}
+function dive(p,start,end,pose,w,h){
+ const diagonal=Math.hypot(w,h),size=Math.min(w,h);
+ if(p<.575){
+   const {x,y,r,time,bank}=pose;
+   const steer=ramp(p/.426),fall=clamp(p/.56);
+   const radius=r*Math.pow(1.47*diagonal/r,fall**1.74);
+   const roll=bank-.38*steer+.22*ramp((p-.31)/.24);
+   // Bank across the approaching side of the disk, then look just above
+   // its near edge. The photon ring passes outside all four corners.
+   const cx=x+(w*.5-x)*steer+.16*radius*ramp(p/.4);
+   const cy=y+(h*.5-y)*steer+.39*radius*ramp((p-.24)/.28);
+   g.save();g.fillStyle='#010307';g.globalAlpha=ramp(p/.32);g.fillRect(0,0,w,h);g.restore();
+   g.save();g.translate(cx,cy);
+   gas(g,radius,time+1.2*p+1.65*fall**3,roll);g.restore();
+   const pull=ramp(p/.24);
+   if(pull<1){
+     const sx=start[0]+(cx-radius-start[0])*pull,sy=start[1]+(cy-.18*radius-start[1])*pull;
+     spark(sx,sy-.071*size*Math.sin(Math.PI*pull),size*(.05+.09*pull),1-ramp((p-.14)/.10));
+   }
+   g.save();g.globalCompositeOperation='lighter';
+   const rush=ramp(p/.18)*(1-ramp((p-.39)/.12));
+   for(let i=0;i<212;i++){
+     const s=strands[i%strands.length];
+     const u=(i*.18437+fall*.82*s.speed)%1;
+     const theta=i*2.4+roll+.14*u*u;
+     const d=radius*(1.04+.14*s.weight/(1.01-u));
+     const span=(d-radius)*(.034+fall*.29);
+     const a=Math.cos(theta),b=Math.sin(theta);
+     g.globalAlpha=rush*Math.sin(u*Math.PI)*s.weight*.67;
+     g.lineWidth=.65+1.4*u;g.strokeStyle=i%4?'#ffe2a7':'#94dacf';
+     g.beginPath();g.moveTo(cx+d*a,cy+d*b);
+     g.lineTo(cx+(d+span)*a-b*span*.21,cy+(d+span)*b+a*span*.21);g.stroke();
+   }
+   g.restore();
+   g.save();g.fillStyle='#010307';g.globalAlpha=ramp((p-.422)/.117);g.fillRect(0,0,w,h);g.restore();
+ }
+ if(p>.54){
+   const [x,y]=end;
+   const u=clamp((p-.59)/.39),s=1-(1-u)**2;
+   const distance=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
+   const front=distance*s*(1+.17*(1-s));
+   // The reveal and the ripples share one clock and the star's true pivot.
+   // Soften the leading edge as it leaves the bright central caustic.
+   const strength=ramp(u*15)*(1-ramp((u-.39)/.50));
+   if(front>1 && strength>0){
+     g.save();
+     const band=Math.min(front*.42,size*.091);
+     const rim=g.createRadialGradient(x,y,front-band,x,y,front+band);
+     for(const [at,color] of [[0,'#06161500'],[.23,'#19433e2c'],[.41,'#030c0d9d'],[.5,'#051113ee'],[.61,'#98784631'],[1,'#683d1900']])rim.addColorStop(at,color);
+     g.globalAlpha=strength;g.fillStyle=rim;g.fillRect(0,0,w,h);
+     wave(x,y,front-band*.86,strength*.26);
+     wave(x,y,front,strength*.90);
+     g.restore();
+   }
+   spark(x,y,size*(.04+.136*ramp((p-.54)/.12)),ramp((p-.54)/.063)*(1-ramp((p-.623)/.154)));
+ }
+}
 let request=0,ticket=0;
 function clear(){
  ticket++;cancelAnimationFrame(request);
@@ -84,7 +232,7 @@ function clear(){
 }
 function begin(){
  clear();
- const scale=Math.min(window.devicePixelRatio,1.65,3840/innerWidth,2160/innerHeight);
+ const scale=Math.min(window.devicePixelRatio,1.65,3840/innerWidth,2160/innerHeight,Math.sqrt(3100000/(innerWidth*innerHeight)));
  viewport.width=Math.round(innerWidth*scale);viewport.height=Math.round(innerHeight*scale);
  g?.setTransform(scale,0,0,scale,0,0);
 }
@@ -109,7 +257,7 @@ function travelDust(w,h,x,y,p){
  }
  g.restore();
 }
-function animate(effect,start,end,duration){
+function animate(effect,start,end,duration,pose){
  if(!g)return;
  const id=ticket,w=innerWidth,h=innerHeight;
  const animations=document.getAnimations().filter(a=>a.effect?.pseudoElement==='::view-transition-new(root)');
@@ -121,7 +269,9 @@ function animate(effect,start,end,duration){
    g.globalAlpha=1;g.clearRect(0,0,w,h);
    if(p>.949)return;
    const [x,y]=start;
-   if(effect==='passage'||effect==='outbound'){
+   if(effect==='horizon'&&pose){
+     dive(p,start,end,pose,w,h);
+   }else if(effect==='passage'||effect==='outbound'){
      const reverse=effect==='outbound';
      const q=reverse?1-p:p;
      const anchor=reverse?end:start;
@@ -156,5 +306,5 @@ function animate(effect,start,end,duration){
  paint(origin);
 }
 preview(0,true);
-window.flight={begin,animate,clear,preview};
+window.flight={begin,animate,clear,preview,contactSky,get hole(){return hole}};
 })();

@@ -433,7 +433,8 @@ function draw(now){
   const size=small?Math.min(30,Math.max(21,m.r*.25)):Math.min(48,Math.max(28,m.r*.228));
   d.style.setProperty('--size',mix(size,Math.min(small?90:161,center[2]*.254),state).toFixed(2)+'px');
   d.style.setProperty('--diam',Math.max(55,Math.min(small?.29*w:.172*w,m.r*.88)).toFixed(1)+'px');
-  d.style.left=(m.x-bounds[0]).toFixed(2)+'px';d.style.top=(m.y-bounds[1]).toFixed(2)+'px';
+  // Keep each interactive label on its moving core without relaying out the chart.
+  d.style.transform='translate('+(m.x-bounds[0]).toFixed(2)+'px,'+(m.y-bounds[1]).toFixed(2)+'px) translate(-50%,-50%)';
  }
  const drift=[eye[0]+pan*3+(pivot[0]/w-.5)*zoom,eye[1]+(pivot[1]/h-.5)*zoom,zoom+warp*.85+cluster*.35];
  const ready=drawer(w,h,time,objects,drift,res,[...pivot,distance,travel]);

@@ -463,7 +463,7 @@ const settings={
   services:[4,.712,.228,.81,175],
   about:[5,.598,.20,.612,148],
   certificates:[6,.637,.208,.763,194],
-  contact:[7,.344,.252,.824,125]
+  contact:[7,.355,.255,.818,134]
 };
 // Measure at page changes, resize and font load only. At narrow widths
 // the CTA wraps to the second line and opens a different space beside it.
@@ -764,23 +764,10 @@ function constellation(t){
    star(x,y,(i%3===0?2.18:1.24)*pulse,i%3?ice:warm,pulse);
  });
 }
-function eclipse(t){
- pen.rotate(-.195+.027*Math.cos(.31*t));
- halo(0,0,228,warm,.68);
- for(let i=0;i<42;i++){
-   const r=90+i*7;
-   const a=t*.17+i*.7;
-   trace(0,0,r,r*.127,.021*Math.sin(a),i%5?warm:tide,.11+.083*Math.sin(a*3.3),.9+.66*Math.cos(i));
- }
- pen.beginPath();pen.arc(0,0,76,0,tau);pen.fillStyle='#010709';pen.fill();
- for(let i=0;i<17;i++){
-  const a=i*.133+t*.162;
-  trace(0,0,76+i*.84,76+i*.85,0,warm,.75*Math.exp(-i*.21),1.6,a,a+Math.PI*1.7);
- }
- trace(0,0,76,76,0,'255,250,224',1,1.7);
- const pulse=t*.29+3.72;
- star(Math.cos(pulse)*77,Math.sin(pulse)*77,2.67,warm,1);
- pen.scale(1,.042);halo(0,0,370,warm,1);
+function eclipse(t,cx,cy,unit){
+ window.flight.contactSky(pen,t,cx,cy,unit,()=>{
+   if(html.dataset.page==='contact'&&!document.hidden)paintLight(performance.now(),true);
+ });
 }
 const scenes=[null,worlds,binary,meteors,aurora,nursery,constellation,eclipse];
 function paintLight(now,force=false){
@@ -810,7 +797,7 @@ function paintLight(now,force=false){
    sunrise(sceneClock,sw,sh,phone);return;
  }
  pen.setTransform(ratio*unit,0,0,ratio*unit,(cx-left)*ratio,(cy-top)*ratio);
- pen.save();scenes[scene](sceneClock);pen.restore();
+ pen.save();scenes[scene](sceneClock,cx,cy,unit);pen.restore();
 }
 
 const state=now=>({now,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,resize,x,y,...camera()});
