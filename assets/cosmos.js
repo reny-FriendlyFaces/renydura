@@ -373,9 +373,9 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D maps;
 uniform vec2 tile;
-uniform float angle,tilt;
+uniform float angle,tilt,rows;
 mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-vec2 atlas(vec2 p){return tile+vec2(.25)+p*.219;}
+vec2 atlas(vec2 p){return tile+(.5+p*.438)*vec2(.5,1./rows);}
 float value(vec3 c){return dot(c,vec3(.299,.587,.114));}
 // Remove baked illumination before rotating the surface. Keep the artwork's
 // original atmosphere, key light and shadow on the camera-facing limb.
@@ -409,37 +409,43 @@ void main(){
   vec3 lit=surface*(value(light)+.025)*mix(vec3(1.),(light+.03)/(value(light)+.03),.36);
   color=vec4(mix(lit,limb,smoothstep(.88,.998,r)),1.);
 }`;
-function planetRenderer(surface,image){
+function planetRenderer(surface,images){
  const gl=surface.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,powerPreference:'low-power'});
  if(!gl)throw Error('Use CSS planet');
  const {p,u}=compile(gl,quad,globeFragment);
  gl.useProgram(p);
- const atlas=gl.createTexture();
- gl.bindTexture(gl.TEXTURE_2D,atlas);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
- gl.generateMipmap(gl.TEXTURE_2D);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ const textures=images.map(image=>{
+   const atlas=gl.createTexture();
+   gl.bindTexture(gl.TEXTURE_2D,atlas);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   return atlas;
+ });
  return (i,seconds,size)=>{
    if(surface.width!==size||surface.height!==size){
      surface.width=surface.height=size;
      gl.viewport(0,0,size,size);
    }
-   gl.uniform2f(u.tile,(i%2)*.5,i>1?.5:0);
-   gl.uniform1f(u.angle,seconds*[.094,-.076,.117,.103][i]);
-   gl.uniform1f(u.tilt,[.38,-.22,.18,-.33][i]);
+   gl.bindTexture(gl.TEXTURE_2D,textures[i>=4?1:0]);
+   gl.uniform1f(u.rows,i>=4?1:2);
+   gl.uniform2f(u.tile,(i%2)*.5,i===2||i===3?.5:0);
+   gl.uniform1f(u.angle,seconds*[.094,-.076,.117,.103,-.079,.073][i]);
+   gl.uniform1f(u.tilt,[.38,-.22,.18,-.33,.23,-.327][i]);
    gl.drawArrays(gl.TRIANGLES,0,3);
  };
 }
 const globe=document.querySelector('.world');
-const variants={atlas:1,tako:2,tours:3};
+const variants={atlas:1,tako:2,tours:3,care:4,axis:5};
 let initPlanet=false,paintPlanet,planetTime=0,planetLast=0,planetSize=0;
-const worldMap=new Image();
+const worldMap=new Image(),appMap=new Image();
 function preparePlanet(){
  initPlanet=true;
- worldMap.onload=()=>{
+ worldMap.onload=appMap.onload=()=>{
+   if(paintPlanet||!worldMap.naturalWidth||!appMap.naturalWidth)return;
    const c=document.createElement('canvas');
    try{
-     paintPlanet=planetRenderer(c,worldMap);
+     paintPlanet=planetRenderer(c,[worldMap,appMap]);
      c.addEventListener('webglcontextlost',()=>{
        paintPlanet=null;globe.classList.remove('spinning');c.remove();
      },{once:true});
@@ -447,6 +453,7 @@ function preparePlanet(){
    }catch{ /* The local CSS atlas remains available on low-power devices. */ }
  };
  worldMap.src='assets/space/worlds.webp';
+ appMap.src='assets/space/systems.webp';
 }
 function planetFrame(now){
  if(html.dataset.page!=='websites'){
@@ -979,7 +986,7 @@ function orbitPass(){
  const tile=variants[html.dataset.world]||0;
  const size=globe.offsetWidth;
  const webgl=paintPlanet&&globe.classList.contains('spinning');
- const image=webgl?globe.querySelector('canvas'):worldMap;
+ const image=webgl?globe.querySelector('canvas'):tile>=4?appMap:worldMap;
  // WebGL discards the drawing buffer after compositing. Render the current
  // longitude once more and retain just this surface for the flyby.
  if(webgl)paintPlanet(tile,planetTime,planetSize);
@@ -991,14 +998,14 @@ function orbitPass(){
    return Math.atan2(matrix.b,matrix.a);
  };
  const tilt=rotation(null)+(webgl?0:rotation('::before'));
- const sx=webgl?0:n*(tile%2),sy=webgl?0:n*(tile>>1);
+ const sx=webgl?0:n*(tile%2),sy=webgl||tile>=4?0:n*(tile>>1);
  const texture=document.createElement('canvas');
  if(n){
    texture.width=texture.height=n;
    const tilePen=texture.getContext('2d');
    tilePen.drawImage(image,sx,sy,n,n,0,0,n,n);
    // Feather the actual pixels before rotating or magnifying the tile.
-   // This works for both WebGL and the original four-world atlas.
+   // This works for both WebGL and either fallback atlas.
    const rim=tilePen.createRadialGradient(n/2,n/2,n*.433,n/2,n/2,n*.442);
    rim.addColorStop(0,'#fff');rim.addColorStop(1,'#fff0');
    tilePen.globalCompositeOperation='destination-in';tilePen.fillStyle=rim;

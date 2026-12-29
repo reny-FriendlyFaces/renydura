@@ -413,7 +413,7 @@ function preview(link){
   inTour=kind==='tour';
   viewer.toggleAttribute('data-tour',inTour);
   const paper=inTour||kind==='sample'||kind==='award';
-  docName=$('h2',row).textContent;
+  docName=kind==='demo'?link.dataset.title+' · Interactive demo':$('h2',row).textContent;
   $('#viewer-title').textContent=docName;
   viewer.dataset.kind=inTour?'sample':kind;
   setZoom(false);
@@ -426,7 +426,14 @@ function preview(link){
   restartProject.hidden=!live;
   delete viewer.dataset.live;
   liveTarget=null;
-  if(inTour){
+  if(kind==='demo'){
+    const frame=createFrame(link.href,docName,false);
+    frame.setAttribute('sandbox','allow-scripts');
+    screen.replaceChildren(frame);
+    const info=document.createElement('span');
+    info.textContent='Fictional data · Closing resets your changes';
+    links.append(info);
+  }else if(inTour){
     study=link.closest('[data-study]');
     studyScreens=all('[data-preview=tour]',study);
     pages=studyScreens.map(a=>a.href);
@@ -451,7 +458,7 @@ function preview(link){
     external.href=visit.href;external.target='_blank';external.rel='noopener noreferrer';
     external.innerHTML=(live?'Visit site':'Open live site')+symbol('out');
     links.append(external);
-  }else{
+  }else if(kind!=='demo'){
     for(const a of all('.links a:not([data-preview])',row))links.append(a.cloneNode(true));
   }
   if(kind==='sample'||kind==='email'){
@@ -463,6 +470,10 @@ function preview(link){
   }
   viewer.showModal();$('#close').focus({preventScroll:true});
 }
+window.addEventListener('message',event=>{
+  if(event.data==='close-portfolio-demo' && viewer.open && viewer.dataset.kind==='demo'
+    && event.source===$('iframe',screen)?.contentWindow)viewer.close();
+});
 $('#close').onclick=()=>viewer.close();
 viewer.onclose=()=>{
   if(inTour && !$('#websites').hidden && !study.hidden){
